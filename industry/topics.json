@@ -1,0 +1,185 @@
+{
+  "groups": [
+    {
+      "key": "company",
+      "name": "重点机构与巨头",
+      "blurb": "追踪央行、资管巨头与科技大厂的战略、财报与商业版图变化"
+    },
+    {
+      "key": "field",
+      "name": "核心赛道",
+      "blurb": "按钱与技术的流向看：利率美债、算力芯片、商业航天、数字安全……"
+    },
+    {
+      "key": "genre",
+      "name": "内容形态",
+      "blurb": "按阅读用途看：宏观政策、财报数据、产业链图谱、防坑指南……"
+    }
+  ],
+  "topics": [
+    {
+      "slug": "fed",
+      "name": "美联储",
+      "group": "company",
+      "entityId": "fed",
+      "aliases": ["Federal Reserve", "FOMC"],
+      "definition": "美联储利率决议、货币政策纪要、缩表节奏与官员表态，看全球美元流动性的总阀门。"
+    },
+    {
+      "slug": "nvidia",
+      "name": "NVIDIA 英伟达",
+      "group": "company",
+      "entityId": "nvidia",
+      "definition": "英伟达新一代算力芯片、数据中心财报、客户结构与全球 AI 算力供需变化。"
+    },
+    {
+      "slug": "openai",
+      "name": "OpenAI",
+      "group": "company",
+      "entityId": "openai",
+      "definition": "OpenAI 的商业化收入、算力采购、融资估值与核心产品演进。"
+    },
+    {
+      "slug": "google",
+      "name": "Google / DeepMind",
+      "group": "company",
+      "entityId": "google",
+      "aliases": ["Alphabet", "谷歌"],
+      "definition": "谷歌在 AI 模型、量子计算、云业务与广告基本盘上的最新动作。"
+    },
+    {
+      "slug": "microsoft",
+      "name": "Microsoft 微软",
+      "group": "company",
+      "entityId": "microsoft",
+      "definition": "微软云基础设施投入、企业级 AI 落地与财报资本开支变化。"
+    },
+    {
+      "slug": "spacex",
+      "name": "SpaceX",
+      "group": "company",
+      "entityId": "spacex",
+      "aliases": ["Starlink", "星链"],
+      "definition": "SpaceX 火箭发射、星链商业化、太空数据中心与商业航天格局。"
+    },
+    {
+      "slug": "blackrock",
+      "name": "BlackRock 贝莱德",
+      "group": "company",
+      "entityId": "blackrock",
+      "definition": "全球最大资管机构贝莱德的资金配置方向、基础设施投资与宏观判断。"
+    },
+    {
+      "slug": "tether",
+      "name": "Tether",
+      "group": "company",
+      "entityId": "tether",
+      "definition": "海外稳定币发行商的储备结构、美债持有规模、盈利模式与合规风险观察（仅作商业分析）。"
+    },
+    {
+      "slug": "huawei",
+      "name": "华为",
+      "group": "company",
+      "entityId": "huawei",
+      "definition": "华为在国产算力、鸿蒙生态、智能汽车与全球供应链中的布局进展。"
+    },
+    {
+      "slug": "alibaba",
+      "name": "阿里巴巴",
+      "group": "company",
+      "entityId": "alibaba",
+      "definition": "阿里云、千问模型与核心电商业务的财报表现与战略调整。"
+    },
+    {
+      "slug": "rates-treasury",
+      "name": "利率与美债",
+      "group": "field",
+      "tags": ["利率与美债"],
+      "definition": "全球利率周期、美国国债收益率与通胀数据，理解一切资产定价的底层锚。"
+    },
+    {
+      "slug": "dollar-payment",
+      "name": "美元与支付",
+      "group": "field",
+      "tags": ["美元与支付", "海外金融基建"],
+      "definition": "SWIFT 体系、跨境清算、海外合规稳定币与全球支付基础设施的商业演进。"
+    },
+    {
+      "slug": "compute-chips",
+      "name": "算力与芯片",
+      "group": "field",
+      "tags": ["算力与芯片"],
+      "definition": "GPU、光模块、电力与数据中心产业链——看谁在 AI 浪潮里真正赚到卖铲子的钱。"
+    },
+    {
+      "slug": "ai-models",
+      "name": "AI 大模型",
+      "group": "field",
+      "tags": ["AI大模型"],
+      "definition": "头部模型的能力边界、定价战与真实商业化落地。"
+    },
+    {
+      "slug": "quantum",
+      "name": "量子计算",
+      "group": "field",
+      "tags": ["量子计算"],
+      "definition": "量子比特突破、纠错算法与后量子密码迁移对现有数字基础设施的影响。"
+    },
+    {
+      "slug": "space-robotics",
+      "name": "商业航天与机器人",
+      "group": "field",
+      "tags": ["商业航天", "具身智能"],
+      "definition": "卫星互联网、太空算力、工业机器人与物理 AI 的制造落地。"
+    },
+    {
+      "slug": "supply-chain",
+      "name": "跨境与供应链",
+      "group": "field",
+      "tags": ["跨境与供应链"],
+      "definition": "全球关税、制造业转移、能源通道与核心产业链的重组。"
+    },
+    {
+      "slug": "account-security",
+      "name": "账号与资产安全",
+      "group": "field",
+      "tags": ["账号与钱包安全", "反诈与风控"],
+      "definition": "社会工程学盗号、验证机制漏洞、黑灰产技术路径与普通人的数字安全防线。"
+    },
+    {
+      "slug": "macro-policy",
+      "name": "宏观政策",
+      "group": "genre",
+      "tags": ["宏观政策", "监管合规"],
+      "definition": "各国央行决议、贸易关税与重大行业监管规则变化。"
+    },
+    {
+      "slug": "earnings",
+      "name": "财报数据",
+      "group": "genre",
+      "tags": ["财报数据"],
+      "definition": "从收入、利润、现金流和资本开支里，看懂一家公司真正的成色。"
+    },
+    {
+      "slug": "industry-maps",
+      "name": "产业链图谱",
+      "group": "genre",
+      "tags": ["产业链图谱"],
+      "definition": "适合「一图看懂」的行业全景、财团版图与商业模式结构化素材。"
+    },
+    {
+      "slug": "deep-dive",
+      "name": "深度拆解",
+      "group": "genre",
+      "tags": ["深度拆解", "行业趋势"],
+      "definition": "穿透新闻表象的商业逻辑拆解与反常识观察。"
+    },
+    {
+      "slug": "safety-guide",
+      "name": "防坑指南",
+      "group": "genre",
+      "tags": ["防坑指南", "安全事件"],
+      "definition": "拆解常见骗局机制与安全事故，给出可落地的个人防护建议。"
+    }
+  ]
+}

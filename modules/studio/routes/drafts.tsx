@@ -188,8 +188,37 @@ export default function DraftsPage() {
   const [copyToast, setCopyToast] = useState<string | null>(null);
   const [showManualCheck, setShowManualCheck] = useState(false);
   const [manualText, setManualText] = useState("");
+  const [genTopic, setGenTopic] = useState("");
+  const [genLoading, setGenLoading] = useState(false);
+  const [genError, setGenError] = useState<string | null>(null);
 
   const active = drafts.find((d) => d.id === activeId) ?? drafts[0]!;
+
+  const generateNewDraft = async () => {
+    if (!genTopic.trim() || genLoading) return;
+    setGenLoading(true);
+    setGenError(null);
+    try {
+      const res = await fetch("/api/studio/generate-draft", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ topic: genTopic.trim(), category: "商业逻辑 · 深度拆解" }),
+      });
+      const data = (await res.json()) as { ok?: boolean; draft?: DraftArticle; error?: string };
+      if (!res.ok || !data.draft) throw new Error(data.error || "生成失败，请确认云端已配置 LLM_API_KEY");
+      const next = [data.draft, ...drafts];
+      setDrafts(next);
+      saveLocal(STORAGE_KEY, next);
+      setActiveId(data.draft.id);
+      setGenTopic("");
+      setCopyToast("员工 7 已完成 ≥1,200 字深度长文生成");
+      setTimeout(() => setCopyToast(null), 3000);
+    } catch (e) {
+      setGenError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setGenLoading(false);
+    }
+  };
 
   const updateDraft = (patch: Partial<DraftArticle>) => {
     const next = drafts.map((d) => (d.id === active.id ? { ...d, ...patch } : d));
@@ -318,6 +347,31 @@ export default function DraftsPage() {
           )}
         </div>
       )}
+
+      {/* 云端大模型一键生成深度长文条 */}
+      <div className="mb-5 rounded-xl border border-line bg-bg-elevated p-4">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <span className="text-xs font-bold text-ink">员工 7 · 云端大模型一键写深度长文（≥1,200 字，部署后填好 LLM_API_KEY 即刻可用）</span>
+          <span className="text-[11px] text-ink-3">支持 Antigravity 通过 MCP 同步读取精修</span>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <input
+            value={genTopic}
+            onChange={(e) => setGenTopic(e.target.value)}
+            placeholder="输入今日选题（例如：英伟达最新财报背后，云厂商资本开支还能撑多久）……"
+            className="min-w-[260px] flex-1 rounded-lg border border-line bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-accent"
+          />
+          <button
+            type="button"
+            disabled={genLoading || !genTopic.trim()}
+            onClick={generateNewDraft}
+            className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
+          >
+            {genLoading ? "员工 7 撰写中…" : "AI 生成深度长文"}
+          </button>
+        </div>
+        {genError && <div className="mt-2 text-xs text-rose-600 dark:text-rose-400">{genError}</div>}
+      </div>
 
       {/* 待发布深度长文列表 */}
       <div className="mb-5 grid gap-3 sm:grid-cols-2">

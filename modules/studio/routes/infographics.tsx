@@ -521,8 +521,38 @@ export default function InfographicsPage() {
   const [activeId, setActiveId] = useState<string>(posts[0]?.id ?? "");
   const [editingIdx, setEditingIdx] = useState<number | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [genTopic, setGenTopic] = useState("");
+  const [genTemplate, setGenTemplate] = useState<InfographicPost["template"]>("mint_table");
+  const [genLoading, setGenLoading] = useState(false);
+  const [genError, setGenError] = useState<string | null>(null);
 
   const active = posts.find((p) => p.id === activeId) ?? posts[0]!;
+
+  const generateNewInfographic = async () => {
+    if (!genTopic.trim() || genLoading) return;
+    setGenLoading(true);
+    setGenError(null);
+    try {
+      const res = await fetch("/api/studio/generate-infographic", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ topic: genTopic.trim(), template: genTemplate }),
+      });
+      const data = (await res.json()) as { ok?: boolean; infographic?: InfographicPost; error?: string };
+      if (!res.ok || !data.infographic) throw new Error(data.error || "生成失败，请确认云端已配置 LLM_API_KEY");
+      const next = [data.infographic, ...posts];
+      setPosts(next);
+      saveLocal(STORAGE_KEY, next);
+      setActiveId(data.infographic.id);
+      setGenTopic("");
+      setToast("员工 9 已生成新图谱，可直接导出 1200px PNG");
+      setTimeout(() => setToast(null), 3000);
+    } catch (e) {
+      setGenError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setGenLoading(false);
+    }
+  };
 
   const updatePost = (patch: Partial<InfographicPost>) => {
     const next = posts.map((p) => (p.id === active.id ? { ...p, ...patch } : p));
@@ -588,6 +618,37 @@ export default function InfographicsPage() {
           {toast}
         </div>
       )}
+
+      {/* 云端大模型一键生成一图看懂 */}
+      <div className="mb-5 rounded-xl border border-line bg-bg-elevated p-4">
+        <div className="mb-2 text-xs font-bold text-ink">员工 9 · 云端大模型一键生成一图看懂（选定版式后自动排版并支持 1200px 导出）</div>
+        <div className="flex flex-wrap gap-2">
+          <input
+            value={genTopic}
+            onChange={(e) => setGenTopic(e.target.value)}
+            placeholder="输入图谱选题（例如：2026 全球十大主权财富基金对比 / 商业航天产业链全景）……"
+            className="min-w-[240px] flex-1 rounded-lg border border-line bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-accent"
+          />
+          <select
+            value={genTemplate}
+            onChange={(e) => setGenTemplate(e.target.value as InfographicPost["template"])}
+            className="rounded-lg border border-line bg-bg px-3 py-2 text-sm text-ink"
+          >
+            <option value="mint_table">版式 C · 清爽多维对比表</option>
+            <option value="morandi_grid">版式 A · 复古十宫格深度图鉴</option>
+            <option value="layered_chain">版式 B · 产业链全景分层图</option>
+          </select>
+          <button
+            type="button"
+            disabled={genLoading || !genTopic.trim()}
+            onClick={generateNewInfographic}
+            className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
+          >
+            {genLoading ? "员工 9 制图中…" : "AI 生成图谱"}
+          </button>
+        </div>
+        {genError && <div className="mt-2 text-xs text-rose-600 dark:text-rose-400">{genError}</div>}
+      </div>
 
       {/* 三套版式切换卡片 */}
       <div className="mb-5 grid gap-3 sm:grid-cols-3">

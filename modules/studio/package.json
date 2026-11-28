@@ -5,6 +5,7 @@
   "exports": {
     "./module": "./module.ts",
     "./web": "./web.tsx",
+    "./server": "./server.ts",
     "./data": "./data.ts"
   }
 }

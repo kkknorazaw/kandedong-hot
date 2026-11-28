@@ -177,6 +177,11 @@ export default function VirtualOfficePage() {
     const next = agents.map((a) => (a.id === id ? { ...a, ...patch } : a));
     setAgents(next);
     saveLocal(STORAGE_KEY, next);
+    void fetch("/api/studio/agents", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ agents: next }),
+    }).catch(() => {});
   };
 
   const runCycleOnce = () => {

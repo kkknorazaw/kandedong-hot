@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import {
   INITIAL_INFOGRAPHICS,
@@ -525,18 +525,27 @@ export default function InfographicsPage() {
   const [genTemplate, setGenTemplate] = useState<InfographicPost["template"]>("mint_table");
   const [genLoading, setGenLoading] = useState(false);
   const [genError, setGenError] = useState<string | null>(null);
+  const [liveItems, setLiveItems] = useState<Array<{ id: string; title: string }>>([]);
+
+  useEffect(() => {
+    fetch("/api/studio/live-news")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (d?.items) setLiveItems(d.items.slice(0, 4)); })
+      .catch(() => {});
+  }, []);
 
   const active = posts.find((p) => p.id === activeId) ?? posts[0]!;
 
-  const generateNewInfographic = async () => {
-    if (!genTopic.trim() || genLoading) return;
+  const generateNewInfographic = async (overrideTopic?: string) => {
+    const topicText = (overrideTopic ?? genTopic).trim();
+    if (!topicText || genLoading) return;
     setGenLoading(true);
     setGenError(null);
     try {
       const res = await fetch("/api/studio/generate-infographic", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ topic: genTopic.trim(), template: genTemplate }),
+        body: JSON.stringify({ topic: topicText, template: genTemplate }),
       });
       const data = (await res.json()) as { ok?: boolean; infographic?: InfographicPost; error?: string };
       if (!res.ok || !data.infographic) throw new Error(data.error || "生成失败，请确认云端已配置 LLM_API_KEY");
@@ -544,7 +553,7 @@ export default function InfographicsPage() {
       setPosts(next);
       saveLocal(STORAGE_KEY, next);
       setActiveId(data.infographic.id);
-      setGenTopic("");
+      if (!overrideTopic) setGenTopic("");
       setToast("员工 9 已生成新图谱，可直接导出 1200px PNG");
       setTimeout(() => setToast(null), 3000);
     } catch (e) {
@@ -641,12 +650,28 @@ export default function InfographicsPage() {
           <button
             type="button"
             disabled={genLoading || !genTopic.trim()}
-            onClick={generateNewInfographic}
+            onClick={() => void generateNewInfographic()}
             className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
           >
             {genLoading ? "员工 9 制图中…" : "AI 生成图谱"}
           </button>
         </div>
+        {liveItems.length > 0 && (
+          <div className="mt-2.5 flex flex-wrap gap-1.5">
+            <span className="self-center text-[11px] text-ink-3">实时热点一键做图：</span>
+            {liveItems.map((it) => (
+              <button
+                key={it.id}
+                type="button"
+                disabled={genLoading}
+                onClick={() => void generateNewInfographic(it.title)}
+                className="max-w-[240px] truncate rounded-full border border-line bg-bg px-2.5 py-1 text-[11px] text-ink hover:border-accent hover:text-accent disabled:opacity-50"
+              >
+                + {it.title}
+              </button>
+            ))}
+          </div>
+        )}
         {genError && <div className="mt-2 text-xs text-rose-600 dark:text-rose-400">{genError}</div>}
       </div>
 

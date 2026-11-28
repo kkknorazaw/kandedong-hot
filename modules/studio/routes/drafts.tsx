@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import {
   countChineseChars,
@@ -191,18 +191,54 @@ export default function DraftsPage() {
   const [genTopic, setGenTopic] = useState("");
   const [genLoading, setGenLoading] = useState(false);
   const [genError, setGenError] = useState<string | null>(null);
+  const [liveNews, setLiveNews] = useState<{ updatedAt: string; fetchedSources: number; totalSources: number; items: Array<{ id: string; title: string; summary: string; source: string }> } | null>(null);
+  const [refreshingFeeds, setRefreshingFeeds] = useState(false);
+
+  const loadLiveNews = () => {
+    fetch("/api/studio/live-news")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (d) setLiveNews(d); })
+      .catch(() => {});
+  };
+
+  useEffect(() => {
+    loadLiveNews();
+    fetch("/api/studio/state")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { drafts?: DraftArticle[] } | null) => {
+        if (d?.drafts?.length) {
+          setDrafts(d.drafts);
+          setActiveId(d.drafts[0]!.id);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const triggerRefresh = async () => {
+    if (refreshingFeeds) return;
+    setRefreshingFeeds(true);
+    try {
+      await fetch("/api/studio/refresh-feeds", { method: "POST" });
+      loadLiveNews();
+      setCopyToast("已完成 19 个信源实时抓取与 Gemini 精选更新");
+      setTimeout(() => setCopyToast(null), 3000);
+    } finally {
+      setRefreshingFeeds(false);
+    }
+  };
 
   const active = drafts.find((d) => d.id === activeId) ?? drafts[0]!;
 
-  const generateNewDraft = async () => {
-    if (!genTopic.trim() || genLoading) return;
+  const generateNewDraft = async (overrideTopic?: string, overrideNotes?: string) => {
+    const topicText = (overrideTopic ?? genTopic).trim();
+    if (!topicText || genLoading) return;
     setGenLoading(true);
     setGenError(null);
     try {
       const res = await fetch("/api/studio/generate-draft", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ topic: genTopic.trim(), category: "商业逻辑 · 深度拆解" }),
+        body: JSON.stringify({ topic: topicText, category: "商业逻辑 · 深度拆解", notes: overrideNotes || "" }),
       });
       const data = (await res.json()) as { ok?: boolean; draft?: DraftArticle; error?: string };
       if (!res.ok || !data.draft) throw new Error(data.error || "生成失败，请确认云端已配置 LLM_API_KEY");
@@ -210,7 +246,7 @@ export default function DraftsPage() {
       setDrafts(next);
       saveLocal(STORAGE_KEY, next);
       setActiveId(data.draft.id);
-      setGenTopic("");
+      if (!overrideTopic) setGenTopic("");
       setCopyToast("员工 7 已完成 ≥1,200 字深度长文生成");
       setTimeout(() => setCopyToast(null), 3000);
     } catch (e) {
@@ -348,28 +384,54 @@ export default function DraftsPage() {
         </div>
       )}
 
-      {/* 云端大模型一键生成深度长文条 */}
+      {/* 云端大模型一键生成深度长文条 + 实时真实热点快选 */}
       <div className="mb-5 rounded-xl border border-line bg-bg-elevated p-4">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-bold text-ink">员工 7 · 云端大模型一键写深度长文（≥1,200 字，部署后填好 LLM_API_KEY 即刻可用）</span>
-          <span className="text-[11px] text-ink-3">支持 Antigravity 通过 MCP 同步读取精修</span>
+          <span className="text-xs font-bold text-ink">
+            员工 7 · 实时热点转深度长文（每 30 分钟自动抓 19 源{liveNews ? ` · 已抓 ${liveNews.fetchedSources}/${liveNews.totalSources} 源 · 更新于 ${liveNews.updatedAt}` : ""}）
+          </span>
+          <button
+            type="button"
+            disabled={refreshingFeeds}
+            onClick={triggerRefresh}
+            className="rounded-md border border-line bg-bg px-2.5 py-1 text-[11px] font-medium text-accent hover:bg-bg-sunk disabled:opacity-50"
+          >
+            {refreshingFeeds ? "正在抓最新信源…" : "立即刷新信源"}
+          </button>
         </div>
         <div className="flex flex-wrap gap-2">
           <input
             value={genTopic}
             onChange={(e) => setGenTopic(e.target.value)}
-            placeholder="输入今日选题（例如：英伟达最新财报背后，云厂商资本开支还能撑多久）……"
+            placeholder="输入任意选题，或直接点击下方刚刚抓到的真实热点一键转深度长文……"
             className="min-w-[260px] flex-1 rounded-lg border border-line bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-accent"
           />
           <button
             type="button"
             disabled={genLoading || !genTopic.trim()}
-            onClick={generateNewDraft}
+            onClick={() => void generateNewDraft()}
             className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
           >
             {genLoading ? "员工 7 撰写中…" : "AI 生成深度长文"}
           </button>
         </div>
+        {liveNews?.items?.length ? (
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            <span className="self-center text-[11px] text-ink-3">实时热点一键转长文：</span>
+            {liveNews.items.slice(0, 5).map((n) => (
+              <button
+                key={n.id}
+                type="button"
+                disabled={genLoading}
+                onClick={() => void generateNewDraft(n.title, n.summary)}
+                className="max-w-[260px] truncate rounded-full border border-line bg-bg px-2.5 py-1 text-[11px] text-ink hover:border-accent hover:text-accent disabled:opacity-50"
+                title={`点击让员工 7 把「${n.title}」写成 ≥1500 字深度长文`}
+              >
+                + {n.title}
+              </button>
+            ))}
+          </div>
+        ) : null}
         {genError && <div className="mt-2 text-xs text-rose-600 dark:text-rose-400">{genError}</div>}
       </div>
 

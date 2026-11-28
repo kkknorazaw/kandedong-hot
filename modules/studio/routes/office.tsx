@@ -184,23 +184,20 @@ export default function VirtualOfficePage() {
     }).catch(() => {});
   };
 
-  const runCycleOnce = () => {
+  const runCycleOnce = async () => {
     const nowStr = new Date().toTimeString().slice(0, 5);
-    const statuses: AgentStatus[] = ["Thinking", "Browsing", "Browsing", "Working", "Auditing", "Auditing", "Working", "Working", "Working", "Idle"];
-    const next = agents.map((a, idx) => ({
-      ...a,
-      status: statuses[(idx + (tick % 3)) % statuses.length]!,
-    }));
-    // 保证员工 5 始终执行合规审计
-    const emp5 = next.find((a) => a.number === 5);
-    if (emp5) emp5.status = "Auditing";
-    setAgents(next);
-    saveLocal(STORAGE_KEY, next);
+    setActivityLog((prev) => [{ time: nowStr, text: "已触发全员 10 位员工真实巡检：正在并发抓取 19 个 RSS 并调用 Gemini 精选…" }, ...prev.slice(0, 9)]);
+    try {
+      const res = await fetch("/api/studio/refresh-feeds", { method: "POST" });
+      const data = (await res.json()) as { fetchedSources?: number; count?: number; updatedAt?: string };
+      setActivityLog((prev) => [
+        { time: new Date().toTimeString().slice(0, 5), text: `真实巡检完成：抓取 ${data.fetchedSources ?? 0} 个信源，更新 ${data.count ?? 0} 条实时中文精选（${data.updatedAt ?? ""}）` },
+        ...prev.slice(0, 9),
+      ]);
+    } catch {
+      setActivityLog((prev) => [{ time: nowStr, text: "实时刷新请求未响应，保持当前缓存数据" }, ...prev.slice(0, 9)]);
+    }
     setShowAllBubbles(true);
-    setActivityLog((prev) => [
-      { time: nowStr, text: "已触发 10 位像素员工全员巡检：情报采集 → 深度写稿(≥1200字) → 三版式一图看懂 → 员工 5 合规体检" },
-      ...prev.slice(0, 7),
-    ]);
   };
 
   const resetDefaults = () => {

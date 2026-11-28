@@ -33,8 +33,8 @@ function IconOffice({ size = 17 }: { size?: number }) {
 export const studioWebModule = defineWebModule({
   name: "studio",
   sidebar: {
-    sectionKey: "content",
-    section: L("内容", "Content"),
+    sectionKey: "work",
+    section: L("工作", "Workspace"),
     items: [
       { to: "/drafts", label: L("今日精选文章", "Drafts"), icon: IconPen },
       { to: "/infographics", label: L("一图看懂", "Infographics"), icon: IconChart },

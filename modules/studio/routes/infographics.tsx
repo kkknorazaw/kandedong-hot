@@ -321,13 +321,16 @@ export default function InfographicsPage() {
                 }`}
               >
                 <div
-                  className="relative flex items-center justify-center px-3 py-1.5 text-white"
-                  style={{ backgroundColor: card.headerColor }}
+                  className="relative flex items-center justify-center py-1.5 text-white"
+                  style={{ backgroundColor: card.headerColor, paddingLeft: 34, paddingRight: 12 }}
                 >
-                  <span className="absolute left-2 flex size-5 items-center justify-center border border-white/75 text-[11px] font-bold">
+                  <span
+                    className="flex items-center justify-center border border-white/75 text-[11px] font-bold"
+                    style={{ position: "absolute", left: 8, width: 20, height: 20 }}
+                  >
                     {card.numeral}
                   </span>
-                  <span className="text-sm font-bold tracking-wide">{card.title}</span>
+                  <span className="truncate text-sm font-bold tracking-wide">{card.title}</span>
                 </div>
                 <div className="flex items-center gap-3 p-3">
                   <div

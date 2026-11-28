@@ -114,29 +114,44 @@ function parseRss(xml: string, sourceId: string, sourceName: string): RawFeedIte
 async function callLLMJson(systemPrompt: string, userPrompt: string, maxTokens = 4000): Promise<any> {
   const apiKey = process.env.LLM_API_KEY?.trim() || process.env.GEMINI_API_KEY?.trim();
   const baseUrl = (process.env.LLM_BASE_URL?.trim() || "https://generativelanguage.googleapis.com/v1beta/openai").replace(/\/+$/, "");
-  const model = process.env.LLM_MODEL?.trim() || "gemini-3.8-flash";
+  const primary = process.env.LLM_MODEL?.trim() || "gemini-3.8-flash";
   if (!apiKey) throw new Error("未配置 LLM_API_KEY");
-  const res = await fetch(`${baseUrl}/chat/completions`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
-    body: JSON.stringify({
-      model,
-      temperature: 0.4,
-      max_tokens: maxTokens,
-      reasoning_effort: "low",
-      response_format: { type: "json_object" },
-      messages: [
-        { role: "system", content: systemPrompt },
-        { role: "user", content: userPrompt },
-      ],
-    }),
-    signal: AbortSignal.timeout(120_000),
-  });
-  if (!res.ok) throw new Error(`LLM API ${res.status}: ${(await res.text().catch(() => "")).slice(0, 220)}`);
-  const data = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };
-  const raw = data.choices?.[0]?.message?.content?.trim() || "";
-  const fenced = raw.match(/```(?:json)?\s*([\s\S]*?)```/i);
-  return JSON.parse((fenced ? fenced[1] : raw)!.trim());
+  const candidates = Array.from(new Set([primary, "gemini-3.7-flash", "gemini-3.5-flash", "gemini-3.1-flash-lite"]));
+  let lastErr: unknown = null;
+  for (const model of candidates) {
+    try {
+      const res = await fetch(`${baseUrl}/chat/completions`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
+        body: JSON.stringify({
+          model,
+          temperature: 0.4,
+          max_tokens: maxTokens,
+          reasoning_effort: "low",
+          response_format: { type: "json_object" },
+          messages: [
+            { role: "system", content: systemPrompt },
+            { role: "user", content: userPrompt },
+          ],
+        }),
+        signal: AbortSignal.timeout(45_000),
+      });
+      if (!res.ok) {
+        const errText = (await res.text().catch(() => "")).slice(0, 220);
+        throw new Error(`LLM API ${res.status} (${model}): ${errText}`);
+      }
+      const data = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };
+      const raw = data.choices?.[0]?.message?.content?.trim() || "";
+      const fenced = raw.match(/```(?:json)?\s*([\s\S]*?)```/i);
+      const parsed = JSON.parse((fenced ? fenced[1] : raw)!.trim());
+      console.log(`LLM call succeeded with model: ${model}`);
+      return parsed;
+    } catch (e) {
+      lastErr = e;
+      console.warn(`LLM model ${model} failed, trying fallback:`, e instanceof Error ? e.message : String(e));
+    }
+  }
+  throw lastErr instanceof Error ? lastErr : new Error(String(lastErr));
 }
 
 function readJsonBody(req: IncomingMessage): Promise<any> {

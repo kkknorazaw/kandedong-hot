@@ -77,37 +77,46 @@ async function curateWithGemini(rawItems: RawFeedItem[]) {
   if (!apiKey || rawItems.length === 0) return null;
 
   const baseUrl = (process.env.LLM_BASE_URL?.trim() || "https://generativelanguage.googleapis.com/v1beta/openai").replace(/\/+$/, "");
-  const model = process.env.LLM_MODEL?.trim() || "gemini-3.8-flash";
+  const primary = process.env.LLM_MODEL?.trim() || "gemini-3.8-flash";
+  const candidates = Array.from(new Set([primary, "gemini-3.7-flash", "gemini-3.5-flash", "gemini-3.1-flash-lite"]));
 
-  const res = await fetch(`${baseUrl}/chat/completions`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
-    body: JSON.stringify({
-      model,
-      temperature: 0.4,
-      max_tokens: 4000,
-      reasoning_effort: "low",
-      response_format: { type: "json_object" },
-      messages: [
-        {
-          role: "system",
-          content: `你是「看得懂」财经科技与商业逻辑总编。请从输入的最新 RSS 新闻中，筛选出最有价值的 10–12 条，翻译并改写成平实克制的中文精选（严禁任何投资引导、虚拟货币行情预测或 AI 腔夸张词）。
+  for (const model of candidates) {
+    try {
+      const res = await fetch(`${baseUrl}/chat/completions`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
+        body: JSON.stringify({
+          model,
+          temperature: 0.4,
+          max_tokens: 4000,
+          reasoning_effort: "low",
+          response_format: { type: "json_object" },
+          messages: [
+            {
+              role: "system",
+              content: `你是「看得懂」财经科技与商业逻辑总编。请从输入的最新 RSS 新闻中，筛选出最有价值的 10–12 条，翻译并改写成平实克制的中文精选（严禁任何投资引导、虚拟货币行情预测或 AI 腔夸张词）。
 类别 key 只能是：macro / tech-ai / industry / security / visual / opinion。
 只返回 JSON：{"dailyHeadline":"今日一句话总标题","dailyLead":"80字内今日导读","items":[{"title":"中文标题","summary":"80字内中文摘要","reason":"50字内为什么值得看","source":"原信源名","url":"原链接","publishedAt":"YYYY-MM-DD","category":"macro","score":85,"tags":["标签1","标签2"]}]}`,
-        },
-        { role: "user", content: JSON.stringify(rawItems) },
-      ],
-    }),
-    signal: AbortSignal.timeout(90_000),
-  });
-  if (!res.ok) {
-    console.warn(`Gemini curation skipped (${res.status})`);
-    return null;
+            },
+            { role: "user", content: JSON.stringify(rawItems.slice(0, 14)) },
+          ],
+        }),
+        signal: AbortSignal.timeout(45_000),
+      });
+      if (!res.ok) {
+        console.warn(`Gemini curation (${model}) skipped (${res.status})`);
+        continue;
+      }
+      const data = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };
+      const text = data.choices?.[0]?.message?.content?.trim() ?? "";
+      const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/i);
+      console.log(`Gemini curation succeeded with model: ${model}`);
+      return JSON.parse((fenced ? fenced[1] : text)!.trim());
+    } catch (e) {
+      console.warn(`Gemini curation (${model}) failed:`, e instanceof Error ? e.message : String(e));
+    }
   }
-  const data = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };
-  const text = data.choices?.[0]?.message?.content?.trim() ?? "";
-  const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/i);
-  return JSON.parse((fenced ? fenced[1] : text)!.trim());
+  return null;
 }
 
 async function main() {

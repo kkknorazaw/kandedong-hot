@@ -86,6 +86,7 @@ async function curateWithGemini(rawItems: RawFeedItem[]) {
       model,
       temperature: 0.4,
       max_tokens: 4000,
+      reasoning_effort: "low",
       response_format: { type: "json_object" },
       messages: [
         {

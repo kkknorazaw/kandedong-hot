@@ -121,15 +121,16 @@ async function callLLMJson(systemPrompt: string, userPrompt: string, maxTokens =
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
     body: JSON.stringify({
       model,
-      temperature: 0.5,
+      temperature: 0.4,
       max_tokens: maxTokens,
+      reasoning_effort: "low",
       response_format: { type: "json_object" },
       messages: [
         { role: "system", content: systemPrompt },
         { role: "user", content: userPrompt },
       ],
     }),
-    signal: AbortSignal.timeout(90_000),
+    signal: AbortSignal.timeout(120_000),
   });
   if (!res.ok) throw new Error(`LLM API ${res.status}: ${(await res.text().catch(() => "")).slice(0, 220)}`);
   const data = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };
@@ -312,9 +313,9 @@ async function refreshFeeds(trigger = "定时任务") {
       }),
     );
 
-    // 按发布时间倒序取最新 26 条
+    // 按发布时间倒序取最新 14 条，控制单次大模型处理速度在 10 秒内
     rawItems.sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime());
-    const topRaw = rawItems.slice(0, 26);
+    const topRaw = rawItems.slice(0, 14);
 
     let curatedItems: SiteItemDetail[] = [];
     let dailyHeadline = state.dailyHeadline;

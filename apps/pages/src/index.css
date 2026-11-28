@@ -1,0 +1,42 @@
+@import "tailwindcss";
+@source "../../../modules/studio";
+@source "../src";
+
+@theme {
+  --color-bg: var(--bg);
+  --color-bg-elevated: var(--bg-elevated);
+  --color-bg-sunk: var(--bg-sunk);
+  --color-sidebar: var(--sidebar);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-ink-4: var(--ink-4);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+}
+
+:root {
+  --bg: #f6f7f8;
+  --bg-elevated: #ffffff;
+  --bg-sunk: #eef1f3;
+  --sidebar: #fafbfc;
+  --ink: #111827;
+  --ink-2: #374151;
+  --ink-3: #6b7280;
+  --ink-4: #9ca3af;
+  --line: #e5e7eb;
+  --accent: #176b75;
+}
+
+.dark {
+  --bg: #0c1116;
+  --bg-elevated: #131a21;
+  --bg-sunk: #1b242d;
+  --sidebar: #0f151b;
+  --ink: #f3f4f6;
+  --ink-2: #d1d5db;
+  --ink-3: #9ca3af;
+  --ink-4: #6b7280;
+  --line: #23303d;
+  --accent: #22a6b3;
+}

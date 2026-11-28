@@ -1,0 +1,10 @@
+{
+  "name": "@aihot/mod-studio",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./module": "./module.ts",
+    "./web": "./web.tsx",
+    "./data": "./data.ts"
+  }
+}

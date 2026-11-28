@@ -77,7 +77,7 @@ async function curateWithGemini(rawItems: RawFeedItem[]) {
   if (!apiKey || rawItems.length === 0) return null;
 
   const baseUrl = (process.env.LLM_BASE_URL?.trim() || "https://generativelanguage.googleapis.com/v1beta/openai").replace(/\/+$/, "");
-  const model = process.env.LLM_MODEL?.trim() || "gemini-2.5-flash";
+  const model = process.env.LLM_MODEL?.trim() || "gemini-3.8-flash";
 
   const res = await fetch(`${baseUrl}/chat/completions`, {
     method: "POST",

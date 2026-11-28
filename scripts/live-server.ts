@@ -76,11 +76,14 @@ function decodeXml(s: string): string {
   return s
     .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
     .replace(/<[^>]+>/g, " ")
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex) => String.fromCodePoint(parseInt(hex, 16)))
+    .replace(/&#(\d+);/g, (_, dec) => String.fromCodePoint(parseInt(dec, 10)))
     .replace(/&amp;/g, "&")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
+    .replace(/&apos;|&#39;/g, "'")
+    .replace(/&nbsp;/g, " ")
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -111,7 +114,7 @@ function parseRss(xml: string, sourceId: string, sourceName: string): RawFeedIte
 async function callLLMJson(systemPrompt: string, userPrompt: string, maxTokens = 4000): Promise<any> {
   const apiKey = process.env.LLM_API_KEY?.trim() || process.env.GEMINI_API_KEY?.trim();
   const baseUrl = (process.env.LLM_BASE_URL?.trim() || "https://generativelanguage.googleapis.com/v1beta/openai").replace(/\/+$/, "");
-  const model = process.env.LLM_MODEL?.trim() || "gemini-2.5-flash";
+  const model = process.env.LLM_MODEL?.trim() || "gemini-3.8-flash";
   if (!apiKey) throw new Error("未配置 LLM_API_KEY");
   const res = await fetch(`${baseUrl}/chat/completions`, {
     method: "POST",
@@ -196,7 +199,7 @@ async function generateDraftFromTopic(topic: string, category = "商业逻辑 ·
     date: bjtDate(),
     category,
     status: "待审核",
-    authorAgent: "员工 7 · 深度长文主笔（Gemini 2.5 Flash 实时生成）",
+    authorAgent: "员工 7 · 深度长文主笔（Gemini 3.8 Flash 实时生成）",
     titleOptions: parsed.titleOptions?.length ? parsed.titleOptions : [topic],
     selectedTitle: parsed.titleOptions?.[0] || topic,
     digest: parsed.digest || "",

@@ -791,7 +791,7 @@ export default function InfographicsPage() {
           {/* ── 版式 B：产业链全景分层图 ── */}
           {active.template === "layered_chain" && active.layers && (
             <div className="overflow-hidden rounded-xl border-2 border-slate-300 bg-slate-50 p-4 text-slate-900 shadow-sm sm:p-5">
-              <div className="mb-4 rounded-xl bg-[#0F172A] px-5 py-4 text-white">
+              <div className="mb-4 rounded-xl px-5 py-4 text-white" style={{ backgroundColor: "#0F172A" }}>
                 <div className="flex items-center justify-between text-xs text-sky-400">
                   <span className="font-bold">{active.kicker} · 产业全景分层图</span>
                   <span className="text-slate-300">{active.creatorName} {active.creatorHandle}</span>

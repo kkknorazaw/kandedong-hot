@@ -230,7 +230,7 @@ const COMPLIANCE_RULES: Array<{
   {
     severity: "medium",
     category: "高敏感币圈词汇（建议降频或改写）",
-    pattern: /(比特币|BTC|ETH|以太坊|USDT|泰达币|数字人民币新方案)/gi,
+    pattern: /(比特币|\bBTC\b|\bETH\b|以太坊|\bUSDT\b|泰达币|数字人民币新方案)/gi,
     advice: "账号已有历史违规记录，建议避免在标题中出现具体币种，正文如必须提及请严格限定在海外商业模式或官方引文语境，并附明确风险提示。",
   },
   {

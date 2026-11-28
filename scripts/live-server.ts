@@ -114,9 +114,9 @@ function parseRss(xml: string, sourceId: string, sourceName: string): RawFeedIte
 async function callLLMJson(systemPrompt: string, userPrompt: string, maxTokens = 4000): Promise<any> {
   const apiKey = process.env.LLM_API_KEY?.trim() || process.env.GEMINI_API_KEY?.trim();
   const baseUrl = (process.env.LLM_BASE_URL?.trim() || "https://generativelanguage.googleapis.com/v1beta/openai").replace(/\/+$/, "");
-  const primary = process.env.LLM_MODEL?.trim() || "gemini-3.8-flash";
+  const primary = process.env.LLM_MODEL?.trim() || "gemini-3.1-flash-lite";
   if (!apiKey) throw new Error("未配置 LLM_API_KEY");
-  const candidates = Array.from(new Set([primary, "gemini-3.7-flash", "gemini-3.5-flash", "gemini-3.1-flash-lite"]));
+  const candidates = Array.from(new Set([primary, "gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3.8-flash"]));
   let lastErr: unknown = null;
   for (const model of candidates) {
     try {

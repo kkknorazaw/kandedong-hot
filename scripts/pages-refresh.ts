@@ -77,8 +77,8 @@ async function curateWithGemini(rawItems: RawFeedItem[]) {
   if (!apiKey || rawItems.length === 0) return null;
 
   const baseUrl = (process.env.LLM_BASE_URL?.trim() || "https://generativelanguage.googleapis.com/v1beta/openai").replace(/\/+$/, "");
-  const primary = process.env.LLM_MODEL?.trim() || "gemini-3.8-flash";
-  const candidates = Array.from(new Set([primary, "gemini-3.7-flash", "gemini-3.5-flash", "gemini-3.1-flash-lite"]));
+  const primary = process.env.LLM_MODEL?.trim() || "gemini-3.1-flash-lite";
+  const candidates = Array.from(new Set([primary, "gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3.8-flash"]));
 
   for (const model of candidates) {
     try {

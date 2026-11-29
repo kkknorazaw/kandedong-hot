@@ -650,10 +650,19 @@ async function refreshFeeds(trigger = "定时任务") {
       state.dailyHeadline = dailyHeadline;
       state.dailyLead = dailyLead;
 
-      // 将精编中文条目同步回全量池（带 selected: true 徽章）
+      // 将精编中文条目同步回全量池（保留原 ID 防详情页 404，同时打上 selected: true 徽章）
       const poolMap = new Map<string, SiteItemDetail>();
       for (const p of state.poolItems) poolMap.set(p.links.original || p.title, p);
-      for (const c of state.items) poolMap.set(c.links.original || c.title, { ...c, selected: true });
+      for (const c of state.items) {
+        const key = c.links.original || c.title;
+        const prev = poolMap.get(key);
+        const mergedItem = prev ? { ...c, id: prev.id, selected: true } : { ...c, selected: true };
+        poolMap.set(key, mergedItem);
+      }
+      state.items = state.items.map((c) => {
+        const synced = poolMap.get(c.links.original || c.title);
+        return synced ?? c;
+      });
       state.poolItems = sortItemsByRadar(Array.from(poolMap.values()), cfg.sortMode).slice(0, 200);
     }
     state.updatedAt = bjtDateTime();

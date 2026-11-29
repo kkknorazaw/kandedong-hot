@@ -8,6 +8,7 @@ export const CATEGORY_EN: Record<CategoryKey, { label: string; feedLabel: string
   macro: { label: "Macro", feedLabel: "Global Macro", section: "Macro & monetary policy" },
   "tech-ai": { label: "Tech", feedLabel: "Tech & Compute", section: "Tech & industry" },
   industry: { label: "Business", feedLabel: "Business & Companies", section: "Companies & business" },
+  web3: { label: "Digital Finance", feedLabel: "Digital Finance & Web3", section: "Digital finance & compliance" },
   security: { label: "Security", feedLabel: "Digital Security", section: "Security & risk alerts" },
   visual: { label: "Maps", feedLabel: "Data & Maps", section: "Data & industry maps" },
   opinion: { label: "Insights", feedLabel: "Insights", section: "Analysis & insights" },

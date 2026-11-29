@@ -95,10 +95,11 @@ async function fetchAllFeeds() {
     ),
     fetchFollowinNews({
       enabled: config.followin.enabled,
+      includeZhBreaking: config.followin.includeZhBreaking !== false,
       queries: config.followin.queries,
       sources: config.followin.sources,
       limitPerQuery: config.followin.limitPerQuery,
-      timeRange: "24h",
+      timeRange: "12h",
     }),
   ]);
   if (followinRes.items.length > 0) {

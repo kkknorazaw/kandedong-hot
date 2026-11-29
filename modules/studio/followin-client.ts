@@ -8,6 +8,7 @@ export interface FollowinArticleItem {
   sourceId: string;
   sourceName: string;
   region: "overseas" | "cn";
+  domain: "web3" | "macro-ai";
   publishedAt: string;
 }
 
@@ -17,6 +18,7 @@ export interface FollowinFetchOptions {
   sources?: string[];
   limitPerQuery?: number;
   timeRange?: string;
+  includeZhBreaking?: boolean;
 }
 
 const FOLLOWIN_MCP_URL = process.env.FOLLOWIN_MCP_URL?.trim() || "https://mcp.followin.io/v2/mcp";
@@ -51,11 +53,25 @@ function hostLabel(url?: string): string {
 
 async function callFollowinNewsQuery(
   apiKey: string,
-  query: string,
-  sources: string[],
-  limit: number,
-  timeRange: string,
+  params: {
+    query: string;
+    sources: string[];
+    limit: number;
+    timeRange: string;
+    sourceLang?: string;
+    domain: "web3" | "macro-ai";
+  },
 ): Promise<FollowinArticleItem[]> {
+  const args: Record<string, unknown> = {
+    query: params.query,
+    sources: params.sources,
+    time_range: params.timeRange,
+    sort_by: "time",
+    limit: params.limit,
+    verbosity: "concise",
+  };
+  if (params.sourceLang) args.source_lang = params.sourceLang;
+
   const res = await fetch(FOLLOWIN_MCP_URL, {
     method: "POST",
     headers: {
@@ -65,18 +81,11 @@ async function callFollowinNewsQuery(
     },
     body: JSON.stringify({
       jsonrpc: "2.0",
-      id: Date.now(),
+      id: Date.now() + Math.floor(Math.random() * 1000),
       method: "tools/call",
       params: {
         name: "news",
-        arguments: {
-          query,
-          sources,
-          time_range: timeRange,
-          sort_by: "time",
-          limit,
-          verbosity: "concise",
-        },
+        arguments: args,
       },
     }),
     signal: AbortSignal.timeout(20_000),
@@ -93,13 +102,18 @@ async function callFollowinNewsQuery(
       const ts = Number(a.published_ts);
       const iso = Number.isFinite(ts) && ts > 1_000_000_000_000 ? new Date(ts).toISOString() : new Date().toISOString();
       const lang = String(a.source_lang || "").toLowerCase();
+      const urlLower = String(a.source_url).toLowerCase();
+      const isWeb3Host =
+        params.domain === "web3" ||
+        /panews|odaily|blockbeats|foresight|chaincatcher|jinse|coindesk|cointelegraph|decrypt|theblock|wu-?block/i.test(urlLower);
       return {
         title: String(a.title).trim().slice(0, 180),
         link: String(a.source_url).trim(),
         summary: String(a.content || a.title).replace(/\s+/g, " ").trim().slice(0, 280),
-        sourceId: "mcp-followin-news",
+        sourceId: isWeb3Host ? "mcp-followin-web3" : "mcp-followin-news",
         sourceName: hostLabel(a.source_url),
         region: lang.startsWith("zh") ? "cn" : "overseas",
+        domain: isWeb3Host ? "web3" : "macro-ai",
         publishedAt: iso,
       };
     });
@@ -116,15 +130,36 @@ export async function fetchFollowinNews(opts: FollowinFetchOptions): Promise<{
   if (!opts.enabled) return { configured: true, ok: true, items: [] };
 
   const queries = (opts.queries ?? []).map((q) => q.trim()).filter(Boolean).slice(0, 4);
-  if (!queries.length) return { configured: true, ok: true, items: [] };
-
   const sources = opts.sources?.length ? opts.sources : ["media", "research"];
-  const limit = Math.min(Math.max(opts.limitPerQuery || 6, 3), 12);
-  const timeRange = opts.timeRange || "24h";
+  const limit = Math.min(Math.max(opts.limitPerQuery || 10, 4), 16);
+  const timeRange = opts.timeRange || "12h";
 
-  const results = await Promise.allSettled(
-    queries.map((q) => callFollowinNewsQuery(apiKey, q, sources, limit, timeRange)),
+  const tasks: Array<Promise<FollowinArticleItem[]>> = queries.map((q) =>
+    callFollowinNewsQuery(apiKey, {
+      query: q,
+      sources,
+      limit,
+      timeRange,
+      domain: /stablecoin|rwa|web3|crypto|defi|etf/i.test(q) ? "web3" : "macro-ai",
+    }),
   );
+
+  // 中文 Web3/数字金融分钟级快讯流（覆盖 Foresight / 链捕手 / 律动 / Odaily / 金色财经 / PANews）
+  if (opts.includeZhBreaking !== false) {
+    tasks.push(
+      callFollowinNewsQuery(apiKey, {
+        query: "",
+        sources: ["media"],
+        limit: Math.min(limit + 4, 16),
+        timeRange: "12h",
+        sourceLang: "zh-cn",
+        domain: "web3",
+      }),
+    );
+  }
+
+  if (!tasks.length) return { configured: true, ok: true, items: [] };
+  const results = await Promise.allSettled(tasks);
 
   const seen = new Set<string>();
   const merged: FollowinArticleItem[] = [];

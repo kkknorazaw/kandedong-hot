@@ -54,6 +54,7 @@ interface RawFeedItem {
   sourceId: string;
   sourceName: string;
   region: "overseas" | "cn";
+  domain: "web3" | "macro-ai";
   publishedAt: string;
 }
 
@@ -102,10 +103,10 @@ function decodeXml(s: string): string {
     .trim();
 }
 
-function parseRss(xml: string, sourceId: string, sourceName: string, region: "overseas" | "cn"): RawFeedItem[] {
+function parseRss(xml: string, sourceId: string, sourceName: string, region: "overseas" | "cn", domain: "web3" | "macro-ai"): RawFeedItem[] {
   const items: RawFeedItem[] = [];
   const blocks = xml.match(/<(?:item|entry)\b[\s\S]*?<\/(?:item|entry)>/gi) ?? [];
-  for (const b of blocks.slice(0, 5)) {
+  for (const b of blocks.slice(0, 8)) {
     const title = decodeXml(b.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? "");
     const link =
       b.match(/<link\b[^>]*href=["']([^"']+)["']/i)?.[1] ??
@@ -120,7 +121,7 @@ function parseRss(xml: string, sourceId: string, sourceName: string, region: "ov
       const parsed = new Date(pub);
       if (!Number.isNaN(parsed.getTime())) isoDate = parsed.toISOString();
     }
-    items.push({ title: title.slice(0, 180), link: link.trim(), summary: desc.slice(0, 280), sourceId, sourceName, region, publishedAt: isoDate });
+    items.push({ title: title.slice(0, 180), link: link.trim(), summary: desc.slice(0, 280), sourceId, sourceName, region, domain, publishedAt: isoDate });
   }
   return items;
 }
@@ -226,9 +227,13 @@ function addLog(text: string) {
 
 async function generateDraftFromTopic(topic: string, category = "商业逻辑 · 深度拆解", notes = ""): Promise<DraftArticle> {
   const writer = state.agents.find((a) => a.number === 7);
+  const isWeb3Topic = /稳定币|tether|usdt|usdc|rwa|web3|区块链|加密|链上|交易所|coinbase|binance|数字金融|比特币|以太坊/i.test(`${topic} ${notes}`);
+  const complianceExtra = isWeb3Topic
+    ? `\n【数字金融/Web3 选题自动脱敏合规模式已开启】必须彻底剥离任何币价涨跌、炒作、投资回报与交易引导表述，全文转化为「跨境支付基础设施、传统金融资产负债表对比、全球监管博弈、商业模式拆解」的客观行业研究视角，确保中国大陆微信公众号合规预检 100 分通过。`
+    : "";
   const parsed = await callLLMJson(
     `${writer?.prompt || "你是「看得懂的李」深度长文主笔。"}
-严格遵守中国大陆公众号合规红线：绝不给投资建议、不做虚拟货币行情预测、不点名未经司法定性的个人或企业、不用降维打击/重磅/炸裂等AI腔。
+严格遵守中国大陆公众号合规红线：绝不给投资建议、不做虚拟货币行情预测、不点名未经司法定性的个人或企业、不用降维打击/重磅/炸裂等AI腔。${complianceExtra}
 字数硬标准：正文中文字符总数必须在 1500 至 2200 字之间，分 4-5 个推进式小标题讲透商业逻辑与风险边界。
 同时为文章内的 2 张数据/机制示意图生成贴合本篇主题的图注（illustrationCaptions 数组，2 条）。
 只返回合法 JSON：{"titleOptions":["标题1","标题2","标题3"],"digest":"60字内摘要","coverPrompt":"封面构思","illustrationCaptions":["图1：贴合本文核心资金或商业链路的图注","图2：贴合本文核心数据对比或周期变化的图注"],"sections":[{"heading":"小标题","paragraphs":["段落1","段落2"]}],"factChecks":[{"fact":"关键事实","source":"出处"}],"disclaimer":"免责声明"}`,
@@ -353,7 +358,8 @@ async function refreshFeeds(trigger = "定时任务") {
           });
           if (!res.ok) return;
           const xml = await res.text();
-          const parsed = parseRss(xml, s.id, s.name, s.region);
+          const isWeb3Src = (s.tags ?? []).some((t) => /web3|数字金融/i.test(t)) || /coindesk|decrypt|cointelegraph|panews|wublock|theblock/i.test(s.url);
+          const parsed = parseRss(xml, s.id, s.name, s.region, isWeb3Src ? "web3" : "macro-ai");
           if (parsed.length > 0) {
             okSources++;
             rawItems.push(...parsed);
@@ -362,10 +368,11 @@ async function refreshFeeds(trigger = "定时任务") {
       ),
       fetchFollowinNews({
         enabled: cfg.followin?.enabled ?? true,
+        includeZhBreaking: cfg.followin?.includeZhBreaking !== false,
         queries: cfg.followin?.queries ?? [],
         sources: cfg.followin?.sources ?? ["media", "research"],
-        limitPerQuery: cfg.followin?.limitPerQuery ?? 6,
-        timeRange: `${Math.min(cfg.maxAgeHours || 72, 72)}h`,
+        limitPerQuery: cfg.followin?.limitPerQuery ?? 10,
+        timeRange: "12h",
       }),
     ]);
 
@@ -376,21 +383,25 @@ async function refreshFeeds(trigger = "定时任务") {
       rawItems.push(...followinRes.items);
     }
 
-    // 第一阶段硬过滤：时效窗口 + 屏蔽关键词 + 严格按发布时间倒序 + 70/30 海外/国内配比
+    // 第一阶段硬过滤：时效窗口 + 屏蔽关键词 + URL 去重 + 严格按发布时间倒序 + 40/60（数字金融 vs 宏观AI）扩大候选池至 36 条
     const cutoff = Date.now() - (cfg.maxAgeHours || 72) * 3600_000;
+    const seenLinks = new Set<string>();
     const cleanRaw = rawItems.filter((r) => {
+      if (seenLinks.has(r.link)) return false;
+      seenLinks.add(r.link);
       const ts = new Date(r.publishedAt).getTime();
       if (!Number.isNaN(ts) && ts < cutoff) return false;
       return !isBlockedByRadar(`${r.title} ${r.summary}`, cfg.blockedKeywords);
     });
     cleanRaw.sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime());
 
-    const totalPool = 20;
-    const targetOverseas = Math.round((totalPool * (cfg.overseasRatio || 70)) / 100);
-    const targetCn = Math.max(4, totalPool - targetOverseas);
-    const overseasPool = cleanRaw.filter((i) => i.region === "overseas").slice(0, targetOverseas);
-    const cnPool = cleanRaw.filter((i) => i.region === "cn").slice(0, targetCn);
-    const topRaw = [...overseasPool, ...cnPool].sort(
+    const totalPool = 36;
+    const web3Pct = Math.min(Math.max(cfg.web3Ratio ?? 40, 15), 75);
+    const targetWeb3 = Math.round((totalPool * web3Pct) / 100);
+    const targetMacroAi = totalPool - targetWeb3;
+    const web3Pool = cleanRaw.filter((i) => i.domain === "web3").slice(0, targetWeb3);
+    const macroAiPool = cleanRaw.filter((i) => i.domain !== "web3").slice(0, targetMacroAi);
+    const topRaw = [...web3Pool, ...macroAiPool].sort(
       (a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime(),
     );
     const rawByUrl = new Map(topRaw.map((r) => [r.link, r]));
@@ -399,16 +410,37 @@ async function refreshFeeds(trigger = "定时任务") {
     let dailyHeadline = state.dailyHeadline;
     let dailyLead = state.dailyLead;
 
+    const validCats = ["macro", "tech-ai", "industry", "web3", "security", "visual", "opinion"];
     if (topRaw.length > 0) {
       try {
-        const ai = await callLLMJson(buildEditorialSystemPrompt(cfg), JSON.stringify(topRaw), 4500);
-        dailyHeadline = ai.dailyHeadline || "今日全球宏观金融与科技商业逻辑精选";
-        dailyLead = ai.dailyLead || "以下为按「选题雷达」规则精选并严格按发布时间倒序排列的最新动态。";
-        curatedItems = (ai.items ?? [])
+        const sysPrompt = buildEditorialSystemPrompt(cfg);
+        const batches = [topRaw.slice(0, 18), topRaw.slice(18, 36)].filter((b) => b.length > 0);
+        const batchResults = await Promise.allSettled(
+          batches.map((b) => callLLMJson(sysPrompt, JSON.stringify(b), 4500)),
+        );
+        const mergedAiItems: any[] = [];
+        let gotHeadline = false;
+        for (const r of batchResults) {
+          if (r.status === "fulfilled" && r.value) {
+            if (!gotHeadline && r.value.dailyHeadline) {
+              dailyHeadline = r.value.dailyHeadline;
+              dailyLead = r.value.dailyLead || dailyLead;
+              gotHeadline = true;
+            }
+            if (Array.isArray(r.value.items)) mergedAiItems.push(...r.value.items);
+          }
+        }
+        if (mergedAiItems.length === 0) throw new Error("All Gemini curation batches failed");
+
+        curatedItems = mergedAiItems
           .map((it: any, idx: number) => {
             const matched = rawByUrl.get(it.url);
             const pub = matched?.publishedAt || (it.publishedAt && !Number.isNaN(Date.parse(it.publishedAt)) ? new Date(it.publishedAt).toISOString() : new Date().toISOString());
-            const cat = ["macro", "tech-ai", "industry", "security", "visual", "opinion"].includes(it.category) ? it.category : "industry";
+            const cat = validCats.includes(it.category)
+              ? it.category
+              : matched?.domain === "web3"
+                ? "web3"
+                : "industry";
             return {
               id: `live-${Date.now()}-${idx + 1}`,
               title: it.title || matched?.title || "实时要闻",
@@ -423,7 +455,7 @@ async function refreshFeeds(trigger = "定时任务") {
               category: cat as any,
               tags: Array.isArray(it.tags) ? it.tags.slice(0, 4) : [],
               score: Number(it.score) || 82,
-              selected: (Number(it.score) || 82) >= 75,
+              selected: (Number(it.score) || 82) >= 74,
               channel: "news" as const,
               story: idx < 3 ? { publicId: `story-live-${idx + 1}`, title: it.title, indexable: true } : null,
               x: null,
@@ -447,19 +479,19 @@ async function refreshFeeds(trigger = "定时任务") {
           .filter((it: SiteItemDetail) => !isBlockedByRadar(`${it.title} ${it.summary ?? ""}`, cfg.blockedKeywords));
       } catch (e) {
         console.warn("Gemini batch curation failed, using raw RSS:", e);
-        curatedItems = topRaw.slice(0, 14).map((r, idx) => ({
+        curatedItems = topRaw.slice(0, 24).map((r, idx) => ({
           id: `raw-${Date.now()}-${idx + 1}`,
           title: r.title,
           originalTitle: r.title,
           summary: r.summary || r.title,
-          reason: "来自 70/30 定制信源池的实时最新动态。",
+          reason: "来自定制实时信源池的最新一手动态。",
           source: { id: r.sourceId, name: r.sourceName },
           links: { original: r.link },
           publishedAt: r.publishedAt,
           discoveredAt: r.publishedAt,
           timelineAt: r.publishedAt,
-          category: "industry" as const,
-          tags: [r.region === "cn" ? "国内中文" : "海外一手", r.sourceName],
+          category: (r.domain === "web3" ? "web3" : "industry") as any,
+          tags: [r.domain === "web3" ? "跨境支付与合规数字金融" : "商业动态", r.sourceName],
           score: 78,
           selected: true,
           channel: "news" as const,
@@ -484,9 +516,17 @@ async function refreshFeeds(trigger = "定时任务") {
       }
     }
 
-    // 严格按「选题雷达」排序规则排列（默认严格发布时间倒序：29 号全在 28 号前）
+    // 滚动增量合并去重（保留 72 小时内最多 60 条高纯度实时流），严格按时间倒序排列
     if (curatedItems.length > 0) {
-      state.items = sortItemsByRadar(curatedItems, cfg.sortMode);
+      const mergedMap = new Map<string, SiteItemDetail>();
+      for (const item of [...curatedItems, ...state.items]) {
+        const ts = item.publishedAt ? new Date(item.publishedAt).getTime() : Date.now();
+        if (!Number.isNaN(ts) && ts < cutoff) continue;
+        if (isBlockedByRadar(`${item.title} ${item.summary ?? ""}`, cfg.blockedKeywords)) continue;
+        const key = item.links.original || item.title;
+        if (!mergedMap.has(key)) mergedMap.set(key, item);
+      }
+      state.items = sortItemsByRadar(Array.from(mergedMap.values()), cfg.sortMode).slice(0, 60);
       state.dailyHeadline = dailyHeadline;
       state.dailyLead = dailyLead;
     }
@@ -539,6 +579,7 @@ function makeDaily(): ReportDetail {
     highlights: state.items.slice(0, 4).map(cite),
     sections: [
       { label: "宏观与货币", summary: null, items: state.items.filter((i) => i.category === "macro").map(cite) },
+      { label: "数字金融与合规", summary: null, items: state.items.filter((i) => i.category === "web3").map(cite) },
       { label: "科技与产业", summary: null, items: state.items.filter((i) => i.category === "tech-ai").map(cite) },
       { label: "公司与商业格局", summary: null, items: state.items.filter((i) => i.category === "industry").map(cite) },
       { label: "安全与深度", summary: null, items: state.items.filter((i) => ["security", "visual", "opinion"].includes(i.category ?? "")).map(cite) },
@@ -554,9 +595,9 @@ function makeDaily(): ReportDetail {
 }
 
 await loadCache();
-// 启动后立即抓一次最新真实信源，并每 30 分钟自动刷新
+// 启动后立即抓一次最新真实信源，并每 10 分钟自动轮询抢占时效
 void refreshFeeds("启动首轮抓取");
-setInterval(() => { void refreshFeeds("30分钟定时刷新"); }, 30 * 60_000);
+setInterval(() => { void refreshFeeds("10分钟定时快讯刷新"); }, 10 * 60_000);
 
 const PORT = Number(process.env.PREVIEW_API_PORT || 3001);
 createServer(async (req, res) => {

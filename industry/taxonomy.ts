@@ -5,6 +5,7 @@ export const CATEGORIES = [
   { key: "macro", tagColor: "indigo", label: "宏观", feedLabel: "全球宏观", section: "宏观与货币", guide: "央行利率决议、通胀与就业数据、国债与汇率变动、关税贸易政策、海外金融基础设施与支付清算变化。只收客观事实与政策本身，不收喊单或短线行情预测。" },
   { key: "tech-ai", tagColor: "turquoise", label: "科技", feedLabel: "科技与算力", section: "科技与产业", guide: "AI 大模型、芯片与算力基建、商业航天、量子计算、机器人与能源等前沿技术的实质发布、开源、量产或商业落地进展。" },
   { key: "industry", tagColor: "orange", label: "商业", feedLabel: "公司与商业", section: "公司与商业格局", guide: "头部公司财报与资产负债表变化、重大融资并购、高层人事、商业模式转向、反垄断与合规监管进展。" },
+  { key: "web3", tagColor: "purple", label: "数字金融", feedLabel: "数字金融与Web3", section: "数字金融与合规", guide: "稳定币、RWA、跨境支付基础设施、全球监管政策、传统金融机构与链上生态融合的行业深度洞察。严格过滤短线币价播报、合约爆仓与土狗喊单。" },
   { key: "security", tagColor: "violet", label: "安全", feedLabel: "数字安全", section: "安全与风险警示", guide: "重大网络安全事故、账号盗取与社会工程学攻击路径、数据泄露、新型骗局机制拆解与资产防护方法。只讲技术与机制，不点名未经司法定性的个人或企业。" },
   { key: "visual", tagColor: "green", label: "图谱", section: "数据与图谱", guide: "适合沉淀为「一图看懂」的产业链全景、公司版图对比、核心数据榜单、商业模式图解与可复用方法论。", commentary: true },
   { key: "opinion", tagColor: "purple", label: "洞察", section: "深度与观点", guide: "具备明确新事实、反常识视角或商业逻辑拆解的深度分析、人物访谈与行业复盘。空泛鸡汤和情绪化预测不入此列。", commentary: true },

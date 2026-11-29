@@ -22,6 +22,7 @@ export interface FollowinRadarConfig {
   queries: string[];
   sources: string[];
   limitPerQuery: number;
+  includeZhBreaking?: boolean;
 }
 
 export interface RadarConfig {
@@ -31,6 +32,7 @@ export interface RadarConfig {
   sortMode: "time_desc" | "today_score";
   maxAgeHours: number;
   overseasRatio: number;
+  web3Ratio: number;
   followin: FollowinRadarConfig;
 }
 
@@ -59,6 +61,17 @@ export const DEFAULT_BLOCKED_KEYWORDS: string[] = [
   "ransomware",
   "malware",
   "勒索软件",
+  "爆仓",
+  "插针",
+  "土狗",
+  "Meme币",
+  "喊单",
+  "短线突破",
+  "24小时涨",
+  "24小时跌",
+  "liquidation",
+  "memecoin",
+  "price prediction",
   "暴涨",
   "暴跌",
 ];
@@ -85,14 +98,16 @@ export function buildDefaultRadarConfig(): RadarConfig {
     sortMode: "time_desc",
     maxAgeHours: 72,
     overseasRatio: 70,
+    web3Ratio: 40,
     followin: {
       enabled: true,
+      includeZhBreaking: true,
       queries: [
         "Federal Reserve macro economy treasury tariff supply chain",
         "AI compute Nvidia OpenAI stablecoin RWA regulation",
       ],
       sources: ["media", "research"],
-      limitPerQuery: 6,
+      limitPerQuery: 10,
     },
   };
 }
@@ -154,15 +169,15 @@ export function buildEditorialSystemPrompt(config: RadarConfig): string {
     .join("\n");
   const blocked = config.blockedKeywords.slice(0, 25).join("、");
   return `你是公众号「看得懂的李」的财经科技与商业逻辑总编。
-请从输入的最新 RSS 候选池中，严格筛选出最契合本号定位的 12–16 条高价值动态（保持约 ${config.overseasRatio}% 海外一手权威信源 + ${100 - config.overseasRatio}% 国内高质量商业财经源），全部翻译并写成平实克制的中文精选。
+请对输入的这一批最新 RSS 与 Followin 快讯，尽可能多地保留所有有行业价值与时效性的动态（每批输出 12–16 条，不要过度删减），全部翻译并改写成平实克制的中文精选。
 
 【五大核心主攻赛道（必须优先命中）】
 ${activeTracks}
 
 【一票否决（严禁入选）】
+- 短线币价播报、24小时涨跌幅播报、合约爆仓/清算、Meme土狗币、喊单与价格预测
 - 离中国读者太远的区域政经琐事（如中东地方基建细节、欧美地方市政/选举新闻）
 - 普通小众软件/个人工具漏洞（如密码管理器、小工具木马）
-- 纯人事八卦、无实质商业/金融影响的口水战
 - 明确命中屏蔽词的内容：${blocked || "无"}
 
 【绝对合规红线】
@@ -170,7 +185,8 @@ ${activeTracks}
 - 严禁使用「降维打击、重磅、炸裂、史诗级、黑暗森林」等 AI 腔夸张词。
 
 【字段规范】
-- category 只能是：macro / tech-ai / industry / security / visual / opinion。
+- category 只能是：macro / tech-ai / industry / web3 / security / visual / opinion。
+  凡涉及稳定币、RWA、跨境链上支付、加密监管政策、交易所/机构数字金融布局的内容，category 必须填 "web3"。
 - tags 的第 1 个标签必须是命中的核心赛道名（如 "宏观金融与流动性"、"AI 商业化与算力产业链"、"跨境支付与合规数字金融"、"巨头商业模式与护城河"、"地缘经济与供应链博弈"）。
 - url 与 publishedAt 必须原样保留输入里的精确值，禁止篡改或截断时间戳。
 只返回合法 JSON：{"dailyHeadline":"今日一句话头条","dailyLead":"80字内今日导读","items":[{"title":"中文标题","summary":"90字内中文摘要","reason":"50字内为什么值得看","source":"原信源名","sourceId":"原sourceId","url":"原链接","publishedAt":"原ISO时间","category":"macro","score":85,"tags":["核心赛道名","关键词"]}]}`;

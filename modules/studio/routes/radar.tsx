@@ -236,23 +236,23 @@ export default function EditorialRadarPage() {
         </div>
 
         <div className="rounded-xl border border-line bg-bg-elevated p-4">
-          <div className="text-xs font-semibold text-ink-2">海外 / 国内候选配比</div>
+          <div className="text-xs font-semibold text-ink-2">内容配比（数字金融 / 宏观AI）</div>
           <p className="mt-1 text-[11px] text-ink-3">
-            当前目标：海外一手 <strong className="text-ink">{config.overseasRatio}%</strong> / 国内商业{" "}
-            <strong className="text-ink">{100 - config.overseasRatio}%</strong>
+            当前目标：数字金融/Web3 <strong className="text-ink">{config.web3Ratio ?? 40}%</strong> / 宏观与 AI{" "}
+            <strong className="text-ink">{100 - (config.web3Ratio ?? 40)}%</strong>
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             {[
-              { label: "70/30（推荐）", val: 70 },
+              { label: "30/70 偏宏观", val: 30 },
+              { label: "40/60（推荐）", val: 40 },
               { label: "50/50 均衡", val: 50 },
-              { label: "85/15 强信息差", val: 85 },
             ].map((opt) => (
               <button
                 key={opt.val}
                 type="button"
-                onClick={() => setConfig((p) => ({ ...p, overseasRatio: opt.val }))}
+                onClick={() => setConfig((p) => ({ ...p, web3Ratio: opt.val }))}
                 className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold ${
-                  config.overseasRatio === opt.val
+                  (config.web3Ratio ?? 40) === opt.val
                     ? "bg-accent text-white"
                     : "border border-line bg-bg-sunk text-ink-2 hover:text-ink"
                 }`}

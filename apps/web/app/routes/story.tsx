@@ -173,7 +173,7 @@ export default function StoryPage() {
         body: JSON.stringify(
           kind === "draft"
             ? { topic: story.title, category: "热点事件 · 深度拆解", notes: story.digest || story.summary || "" }
-            : { topic: story.title, template: "mint_table" },
+            : { topic: story.title, template: "navy_pyramid" },
         ),
       });
       if (res.ok) navigate(kind === "draft" ? "/drafts" : "/infographics");

@@ -186,7 +186,7 @@ function HotActionButtons({ title, summary, latest, compact = false }: { title: 
       const res = await fetch("/api/studio/generate-infographic", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ topic: title, template: "mint_table" }),
+        body: JSON.stringify({ topic: title, template: "navy_pyramid" }),
       });
       if (res.ok) navigate("/infographics");
     } finally {

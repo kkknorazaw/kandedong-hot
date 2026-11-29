@@ -27,6 +27,7 @@ import {
   type InfographicTemplate,
   type StudioAgent,
 } from "../modules/studio/data.ts";
+import { resolveBrandDomain } from "../modules/studio/brand-logos.ts";
 import {
   bjtDayKey,
   buildDefaultRadarConfig,
@@ -299,74 +300,111 @@ async function generateDraftFromTopic(topic: string, category = "商业逻辑 ·
   };
 }
 
-async function generateInfographicFromTopic(topic: string, template: InfographicTemplate = "mint_table"): Promise<InfographicPost> {
+async function generateInfographicFromTopic(topic: string, template: InfographicTemplate = "navy_pyramid"): Promise<InfographicPost> {
+  const normalizedTemplate: "navy_pyramid" | "morandi_grid" | "black_table" =
+    template === "morandi_grid"
+      ? "morandi_grid"
+      : template === "black_table" || template === "mint_table"
+        ? "black_table"
+        : "navy_pyramid";
+
   const schemaHint =
-    template === "mint_table"
-      ? `{"mainTitle":"14字内主标题","subtitleBar":"副标题","tableHeaders":["主体","方案/产品","核心门槛/指标","核心亮点","费用/结论"],"tableRows":[{"entity":"名","productName":"产品","threshold":"指标","benefits":"亮点30字内","fee":"结论","tier":"PRO"}],"postIntro":"80字内导语","postHashtags":["#一图看懂","#商业逻辑"]}`
-      : template === "layered_chain"
-        ? `{"mainTitle":"16字内主标题","subtitleBar":"副标题","layers":[{"layerName":"上游·名称","subtitle":"定位","nodes":[{"title":"环节","barrier":"壁垒25字内","margin":"毛利","companies":["公司1","公司2"]}]}],"postIntro":"80字内导语","postHashtags":["#一图看懂","#产业链"]}`
-        : `{"mainTitle":"14字内主标题","subtitleBar":"副标题","cards":[{"title":"环节名","metricTag":"数字标签","leaders":"代表公司1 / 公司2","summary":"50字内白话"}],"postIntro":"80字内导语","postHashtags":["#一图看懂","#商业逻辑"]}`;
+    normalizedTemplate === "navy_pyramid"
+      ? `{"mainTitle":"12字内主标题","subtitleBar":"28字内副标题","pyramidItems":[{"rank":1,"name":"中文名","enName":"EnglishName","region":"国家/地区·领域","metric":"核心量化指标","tag":"12字内定位","domain":"nvidia.com"}],"pyramidCallouts":[{"side":"left","tier":1,"heading":"小标题","body":"35字内护城河拆解","domain":"nvidia.com"}],"postIntro":"80字内导语","postHashtags":["#一图看懂","#看得懂的李"]}`
+      : normalizedTemplate === "black_table"
+        ? `{"mainTitle":"16字内主标题","subtitleBar":"30字内副标题","blackTableHeaders":["方案/机构","底层机制","准入门槛","效率/速度","综合成本","合规/评价"],"blackTableGroups":[{"groupName":"分类名(4-6字)","rows":[{"entity":"真实机构/产品名","domain":"circle.com","mechanism":"10字内机制","threshold":"10字内门槛","speed":"8字内速度","fee":"8字内费用","status":"check","statusNote":"4字短评"}]}],"blackTableTakeaway":"60字内核心结论","postIntro":"80字内导语","postHashtags":["#一图看懂","#商业逻辑"]}`
+        : `{"mainTitle":"12字内主标题","subtitleBar":"28字内副标题","cards":[{"title":"主体或环节名","domain":"blackrock.com","metricTag":"量化数字","leaders":"代表公司","summary":"50字内大白话核心解读"}],"postIntro":"80字内导语","postHashtags":["#一图看懂","#商业逻辑"]}`;
+
+  const ruleText =
+    normalizedTemplate === "navy_pyramid"
+      ? "pyramidItems 恰好 10 项（rank 1 到 10，构成 1+2+3+4 四层金字塔），pyramidCallouts 恰好 8 项（tier 1/2/3 各左右 1 条，tier 4 底部 2 条 side='bottom'）。每一项必须填写该真实公司/机构的官方域名 domain（如 nvidia.com、blackrock.com、tsmc.com、apple.com 等），便于前端自动拉取真实官方彩色 Logo。"
+      : normalizedTemplate === "black_table"
+        ? "blackTableGroups 3 组，每组 3–4 行（共 9–12 行），status 只能是 check / warn / cross。每一行必须填写该机构/产品的真实官方域名 domain（如 swift.com、visa.com、circle.com、paypal.com、stripe.com 等）。"
+        : "cards 恰好 10 项，每一项必须对应真实知名企业/机构或龙头主体并填写官方域名 domain（如 cmhk.com、pingan.com、nvidia.com、openai.com 等），summary 用大白话带具体数字讲透。";
+
   const parsed = await callLLMJson(
-    `你是「一图看懂」专职设计师。严格合规（禁投资引导、禁未定性点名）。${template === "morandi_grid" ? "cards 恰好 10 项。" : template === "mint_table" ? "tableRows 8-10 项。" : "layers 4 层，每层 2-3 个节点。"} 只返回合法 JSON：${schemaHint}`,
-    `请为选题「${topic}」制作高信息密度一图看懂内容。`,
-    3500,
+    `你是公众号「看得懂的李」一图看懂首席视觉设计师。
+核心铁律：
+1. 严格复刻高转发商业图鉴风格，彻底杜绝 AI 味与廉价 Emoji，依靠真实官方 Logo + 量化数据 + 平实人话打动读者。
+2. 严禁任何投资引导、买卖建议、虚拟货币行情预测、未定性指控或 AI 腔夸张词；严格校对中英文名称零拼写错误。
+3. ${ruleText}
+只返回合法 JSON：${schemaHint}`,
+    `请为选题「${topic}」设计高信息密度、带真实官方品牌域名的一图看懂海报内容。`,
+    4500,
   );
+
   const numerals = ["壹", "贰", "叁", "肆", "伍", "陆", "柒", "捌", "玖", "拾"];
   const icons = ["chip", "factory", "memory", "fiber", "server", "cooling", "power", "cloud", "brain", "robot"] as const;
-  const badgeColors = ["#4338CA", "#991B1B", "#0F766E", "#15803D", "#B45309", "#7E22CE", "#C2410C", "#047857", "#BE123C", "#1D4ED8"];
-  const layerColors = [
-    { accentColor: "#1D4ED8", bgTint: "#EFF6FF" },
-    { accentColor: "#0F766E", bgTint: "#F0FDFA" },
-    { accentColor: "#B45309", bgTint: "#FFFBEB" },
-    { accentColor: "#9D174D", bgTint: "#FDF2F8" },
-  ];
+  const badgeColors = ["#8B7B99", "#9C8375", "#5B9A8B", "#749B63", "#B69D57", "#9F6D9E", "#A67A5B", "#5B9E75", "#B07080", "#6585A6"];
+
   return {
     id: `info-${Date.now()}`,
-    template,
-    templateLabel: template === "mint_table" ? "版式 C · 清爽多维对比表" : template === "layered_chain" ? "版式 B · 产业链全景分层图" : "版式 A · 复古十宫格深度图鉴",
+    template: normalizedTemplate,
+    templateLabel:
+      normalizedTemplate === "navy_pyramid"
+        ? "样式 ① · 深海蓝四层金字塔"
+        : normalizedTemplate === "black_table"
+          ? "样式 ③ · 黑顶高对比多维大表"
+          : "样式 ② · 复古棉纸莫兰迪十宫格",
     date: bjtDate(),
     status: "待发布",
-    kicker: template === "mint_table" ? "一图看懂：" : "一图看懂",
+    kicker: "一图看懂",
     creatorName: "看得懂的李",
     creatorHandle: "@Web3.Chas00",
     mainTitle: parsed.mainTitle || topic,
     subtitleBar: parsed.subtitleBar || "",
-    watermark: "公众号 · 看得懂的李",
-    footerSource: "资料整理：公开行业资料与财报口径 · 仅作知识科普，不构成投资建议",
+    watermark: "公众号 · Web3.Chas00",
+    footerSource: "资料整理：公开财报与权威行业数据口径 · 仅作知识科普，不构成投资建议",
     postIntro: parsed.postIntro || "",
     postHashtags: Array.isArray(parsed.postHashtags) ? parsed.postHashtags : ["#一图看懂", "#看得懂的李"],
-    ...(template === "mint_table"
+    ...(normalizedTemplate === "navy_pyramid"
       ? {
-          tableTheme: "mint_pink" as const,
-          tableHeaders: (parsed.tableHeaders?.slice(0, 5) ?? ["主体", "方案", "指标", "亮点", "结论"]) as [string, string, string, string, string],
-          tableRows: (parsed.tableRows ?? []).slice(0, 10).map((r: any, i: number) => ({
-            entity: r.entity || `项目${i + 1}`,
-            productName: r.productName || "",
-            threshold: r.threshold || "",
-            benefits: r.benefits || "",
-            fee: r.fee || "",
-            cardVisual: { bgFrom: "#18181B", bgTo: "#1E293B", accent: badgeColors[i % 10]!, label: String(r.entity || "CARD").slice(0, 8), tier: r.tier || "PRO" },
+          pyramidItems: (parsed.pyramidItems ?? []).slice(0, 10).map((it: any, i: number) => ({
+            rank: i + 1,
+            name: String(it.name || `机构 ${i + 1}`),
+            enName: it.enName ? String(it.enName) : "",
+            region: String(it.region || "全球"),
+            metric: String(it.metric || ""),
+            tag: String(it.tag || ""),
+            domain: resolveBrandDomain(it.name || it.enName, it.domain) ?? undefined,
+          })),
+          pyramidCallouts: (parsed.pyramidCallouts ?? []).slice(0, 8).map((c: any, i: number) => ({
+            side: c.side === "right" || c.side === "bottom" ? c.side : i % 2 === 0 ? "left" : "right",
+            tier: ([1, 2, 3, 4].includes(Number(c.tier)) ? Number(c.tier) : Math.min(4, Math.floor(i / 2) + 1)) as 1 | 2 | 3 | 4,
+            heading: String(c.heading || "核心壁垒"),
+            body: String(c.body || ""),
+            domain: resolveBrandDomain(c.heading, c.domain) ?? undefined,
           })),
         }
-      : template === "layered_chain"
+      : normalizedTemplate === "black_table"
         ? {
-            layers: (parsed.layers ?? []).slice(0, 4).map((l: any, i: number) => ({
-              layerName: l.layerName || `第${i + 1}层`,
-              subtitle: l.subtitle || "",
-              ...layerColors[i % 4]!,
-              nodes: l.nodes ?? [],
+            blackTableHeaders: (parsed.blackTableHeaders?.slice(0, 6) ?? ["方案 / 机构", "底层机制", "准入门槛", "清算速度", "综合成本", "合规 / 评价"]) as [string, string, string, string, string, string],
+            blackTableGroups: (parsed.blackTableGroups ?? []).slice(0, 4).map((g: any, gi: number) => ({
+              groupName: String(g.groupName || `分类 ${gi + 1}`),
+              rows: (g.rows ?? []).slice(0, 5).map((r: any, ri: number) => ({
+                entity: String(r.entity || `方案 ${ri + 1}`),
+                domain: resolveBrandDomain(r.entity, r.domain) ?? undefined,
+                mechanism: String(r.mechanism || ""),
+                threshold: String(r.threshold || ""),
+                speed: String(r.speed || ""),
+                fee: String(r.fee || ""),
+                status: r.status === "cross" || r.status === "warn" ? r.status : "check",
+                statusNote: String(r.statusNote || ""),
+              })),
             })),
+            blackTableTakeaway: String(parsed.blackTableTakeaway || ""),
           }
         : {
             cards: (parsed.cards ?? []).slice(0, 10).map((c: any, i: number) => ({
               numeral: numerals[i]!,
-              title: c.title || `核心点${i + 1}`,
+              title: String(c.title || `核心点 ${i + 1}`),
               headerColor: MORANDI_PALETTE[i % 10]!,
               iconKind: icons[i % 10]!,
               badgeColor: badgeColors[i % 10]!,
-              metricTag: c.metricTag || "核心观察",
-              leaders: c.leaders || "代表企业",
-              summary: c.summary || "",
+              metricTag: String(c.metricTag || "核心观察"),
+              leaders: String(c.leaders || ""),
+              summary: String(c.summary || ""),
+              domain: resolveBrandDomain(`${c.title || ""} ${c.leaders || ""}`, c.domain) ?? undefined,
             })),
           }),
   };
@@ -884,6 +922,71 @@ createServer(async (req, res) => {
   const p = url.pathname;
   res.setHeader("Content-Type", "application/json; charset=utf-8");
   const send = (d: unknown, s = 200) => { res.statusCode = s; res.end(JSON.stringify(d)); };
+
+  // ── 同源真实官方 Logo 代理与图片代理（确保 2x PNG 导出零跨域污染） ──
+  if (p === "/api/studio/logo" && req.method === "GET") {
+    const rawDom = (url.searchParams.get("domain") || "").trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").split("/")[0] || "";
+    if (!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(rawDom)) return send({ error: "invalid_domain" }, 400);
+    const cacheDir = path.join(DATA_DIR, "logo-cache");
+    const safeFile = rawDom.replace(/[^a-z0-9.-]/g, "_");
+    const binPath = path.join(cacheDir, `${safeFile}.bin`);
+    const metaPath = path.join(cacheDir, `${safeFile}.type`);
+    try {
+      const [buf, ct] = await Promise.all([readFile(binPath), readFile(metaPath, "utf8")]);
+      res.setHeader("Content-Type", ct.trim() || "image/png");
+      res.setHeader("Cache-Control", "public, max-age=86400");
+      res.setHeader("Access-Control-Allow-Origin", "*");
+      res.statusCode = 200;
+      return res.end(buf);
+    } catch {
+      // cache miss -> fetch official logo
+    }
+    const sources = [
+      `https://logo.clearbit.com/${rawDom}?size=160`,
+      `https://www.google.com/s2/favicons?domain=${rawDom}&sz=128`,
+      `https://icons.duckduckgo.com/ip3/${rawDom}.ico`,
+    ];
+    for (const srcUrl of sources) {
+      try {
+        const upstream = await fetch(srcUrl, { headers: { "User-Agent": "Mozilla/5.0" }, signal: AbortSignal.timeout(6000) });
+        const ct = upstream.headers.get("content-type") || "";
+        if (!upstream.ok || !ct.startsWith("image/")) continue;
+        const buf = Buffer.from(await upstream.arrayBuffer());
+        if (buf.length < 120) continue;
+        await mkdir(cacheDir, { recursive: true });
+        await Promise.all([writeFile(binPath, buf), writeFile(metaPath, ct, "utf8")]);
+        res.setHeader("Content-Type", ct);
+        res.setHeader("Cache-Control", "public, max-age=86400");
+        res.setHeader("Access-Control-Allow-Origin", "*");
+        res.statusCode = 200;
+        return res.end(buf);
+      } catch {
+        // try next source
+      }
+    }
+    return send({ error: "logo_not_found" }, 404);
+  }
+
+  if (p === "/api/studio/image-proxy" && req.method === "GET") {
+    const target = (url.searchParams.get("url") || "").trim();
+    try {
+      const parsed = new URL(target);
+      if (!["http:", "https:"].includes(parsed.protocol)) return send({ error: "invalid_protocol" }, 400);
+      if (/^(localhost|127\.|10\.|192\.168\.|169\.254\.|0\.0\.0\.0)/i.test(parsed.hostname)) return send({ error: "forbidden_host" }, 403);
+      const upstream = await fetch(target, { headers: { "User-Agent": "Mozilla/5.0" }, signal: AbortSignal.timeout(8000) });
+      const ct = upstream.headers.get("content-type") || "";
+      if (!upstream.ok || !ct.startsWith("image/")) return send({ error: "not_image" }, 404);
+      const buf = Buffer.from(await upstream.arrayBuffer());
+      if (buf.length > 5_000_000) return send({ error: "too_large" }, 413);
+      res.setHeader("Content-Type", ct);
+      res.setHeader("Cache-Control", "public, max-age=3600");
+      res.setHeader("Access-Control-Allow-Origin", "*");
+      res.statusCode = 200;
+      return res.end(buf);
+    } catch {
+      return send({ error: "proxy_failed" }, 400);
+    }
+  }
 
   if (p === "/api/studio/live-news") {
     return send({

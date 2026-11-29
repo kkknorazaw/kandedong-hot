@@ -160,12 +160,12 @@ export const DEFAULT_AGENTS: StudioAgent[] = [
     department: "视觉部",
     zone: "green",
     status: "Working",
-    currentTask: "按 3 套爆款版式（复古十宫格 / 产业链分层 / 薄荷对比表）制作长图",
-    lastOutputTitle: "一图看懂 · 3 套不同版式高清长图",
+    currentTask: "按 3 套历史高转发爆款版式（深海蓝金字塔 / 复古棉纸十宫格 / 黑顶高对比大表）+ 真实官方 Logo 制作 3:4 海报",
+    lastOutputTitle: "一图看懂 · 3 套真 Logo 爆款版式（已去除 AI 味）",
     lastOutputLink: "/infographics",
-    capabilities: ["复古十宫格图鉴", "产业链全景分层", "薄荷多维对比表", "1200px PNG 导出"],
-    prompt: "你是「一图看懂」专职设计师，根据选题内容自动匹配最合适的版式（A 复古莫兰迪十宫格、B 上中下游产业链全景图、C 清爽薄荷风多维对比表），保证高信息密度与 1200px 高清导出。",
-    pixel: { hair: "#9D174D", skin: "#F7C9A6", shirt: "#059669", accent: "#6EE7B7", headphones: true, bubble: "排长图中…" },
+    capabilities: ["深海蓝四层金字塔", "复古棉纸十宫格", "黑顶高对比大表", "真实官方 Logo 自动装配", "2x 高清 PNG 导出"],
+    prompt: "你是「看得懂的李」一图看懂首席视觉设计师，严格复刻账号历史最高转发 3 大王牌版式：① 深海蓝四层金字塔（31转发《全球十大顶级资管》基因）、② 复古棉纸壹–拾莫兰迪十宫格（26转发《中国十大顶级财团》基因）、③ 黑顶高对比多维分组大表（12转发《全网最全 U 卡对比图》基因）。核心铁律：每一栏必须输出真实企业/机构官方域名 domain 以便自动装配真实官方彩色 Logo（严禁使用低幼 Emoji 凑数）；所有数据必须讲人话并带硬核量化指标；严格校对中英文拼写零错字；严格遵守公众号合规红线，禁投资引导与 AI 腔夸张词。",
+    pixel: { hair: "#9D174D", skin: "#F7C9A6", shirt: "#059669", accent: "#6EE7B7", headphones: true, bubble: "配真Logo中…" },
   },
   {
     id: "agent-10",
@@ -490,9 +490,28 @@ export const INITIAL_DRAFTS: DraftArticle[] = [
   },
 ];
 
-// ── 一图看懂：3 套还原账号历史爆款的精细版式数据结构 ──────────────────────────────────────────
+// ── 一图看懂：3 套 1:1 复刻账号历史高转发原图的真 Logo 海报版式 ──────────────────────────────────
 
-export type InfographicTemplate = "morandi_grid" | "layered_chain" | "mint_table";
+export type InfographicTemplate = "navy_pyramid" | "morandi_grid" | "black_table" | "layered_chain" | "mint_table";
+
+export interface PyramidItem {
+  rank: number; // 1..10 (Tier1: 1, Tier2: 2-3, Tier3: 4-6, Tier4: 7-10)
+  name: string;
+  enName?: string;
+  region: string; // 如 "美国 · 芯片" / "中国台湾 · 代工"
+  metric: string; // 如 "GPU 市占率 80%+" / "AUM $10.5万亿"
+  tag: string; // 12字内核心定位
+  domain?: string; // 官方域名用于自动拉取真实彩色 Logo
+  imageUrl?: string; // 用户自定义图片或本地上传 DataURL
+}
+
+export interface PyramidCallout {
+  side: "left" | "right" | "bottom";
+  tier: 1 | 2 | 3 | 4;
+  heading: string;
+  body: string;
+  domain?: string;
+}
 
 export interface MorandiCardItem {
   numeral: string;
@@ -500,9 +519,28 @@ export interface MorandiCardItem {
   headerColor: string;
   iconKind: "chip" | "factory" | "memory" | "fiber" | "server" | "cooling" | "power" | "cloud" | "brain" | "robot";
   badgeColor: string;
-  metricTag: string; // 核心数字/壁垒标签，如 "毛利率 70%+"
-  leaders: string; // 代表企业，如 "英伟达 / AMD"
+  metricTag: string;
+  leaders: string;
   summary: string;
+  domain?: string; // 官方域名用于自动拉取真实彩色 Logo
+  imageUrl?: string; // 用户自定义产品图/人物照/Logo URL
+}
+
+export interface BlackTableRow {
+  entity: string;
+  domain?: string;
+  imageUrl?: string;
+  mechanism: string;
+  threshold: string;
+  speed: string;
+  fee: string;
+  status: "check" | "cross" | "warn";
+  statusNote: string;
+}
+
+export interface BlackTableGroup {
+  groupName: string; // 左侧纯黑竖向分类脊名（3-6字）
+  rows: BlackTableRow[];
 }
 
 export interface ChainLayer {
@@ -531,6 +569,8 @@ export interface MintTableRow {
   threshold: string;
   benefits: string;
   fee: string;
+  domain?: string;
+  imageUrl?: string;
 }
 
 export interface InfographicPost {
@@ -548,11 +588,17 @@ export interface InfographicPost {
   footerSource: string;
   postIntro: string;
   postHashtags: string[];
-  // 版式 A：复古十宫格深度图鉴
+  // 样式 ①：深海蓝四层金字塔 + 两侧白卡注解（对标 31 转发《全球十大顶级资管》）
+  pyramidItems?: PyramidItem[];
+  pyramidCallouts?: PyramidCallout[];
+  // 样式 ②：复古棉纸「壹–拾」莫兰迪十宫格（对标 26 转发《中国十大顶级财团》）
   cards?: MorandiCardItem[];
-  // 版式 B：产业链全景分层图
+  // 样式 ③：黑顶高对比多维分组大表（对标 12 转发《全网最全 U 卡对比图》）
+  blackTableHeaders?: [string, string, string, string, string, string];
+  blackTableGroups?: BlackTableGroup[];
+  blackTableTakeaway?: string;
+  // 兼容旧缓存结构
   layers?: ChainLayer[];
-  // 版式 C：清爽薄荷风·多维对比表格图鉴（支持自适应配色）
   tableTheme?: "mint_pink" | "sky_teal" | "gold_ink";
   tableHeaders?: [string, string, string, string, string];
   tableRows?: MintTableRow[];
@@ -572,197 +618,120 @@ export const MORANDI_PALETTE = [
 ] as const;
 
 export const INITIAL_INFOGRAPHICS: InfographicPost[] = [
-  // 版式 C：清爽薄荷风·多维对比表格图鉴（对标《国内顶级银行卡之借记卡》）
+  // 样式 ①：深海蓝四层金字塔 + 两侧白卡注解（1:1 复刻 31 转发《全球十大顶级资管》）
   {
-    id: "info-mint-banks",
-    template: "mint_table",
-    templateLabel: "版式 C · 清爽多维对比表",
-    date: "2026-11-28",
+    id: "info-navy-ai-compute",
+    template: "navy_pyramid",
+    templateLabel: "样式 ① · 深海蓝四层金字塔",
+    date: "2026-11-29",
     status: "待发布",
-    kicker: "一图看懂：",
+    kicker: "一图看懂",
     creatorName: "看得懂的李",
     creatorHandle: "@Web3.Chas00",
-    mainTitle: "国内主流私行借记卡权益对比",
-    subtitleBar: "整理 10 家主流银行私人银行级借记卡资产门槛、核心权益与年费政策（以各行最新官方公告为准）",
-    watermark: "公众号 · 看得懂的李",
-    footerSource: "数据口径：各银行公开私人银行服务手册整理，具体达标规则以当地分行最新政策为准",
-    tableTheme: "mint_pink",
-    tableHeaders: ["银行", "卡种", "资产门槛", "核心权益", "年费"],
-    tableRows: [
-      {
-        entity: "工商银行",
-        cardVisual: { bgFrom: "#1A1A1D", bgTo: "#3B2F2F", accent: "#D4AF37", label: "ICBC 私人银行", tier: "BLACK" },
-        productName: "工银私行钻石卡",
-        threshold: "日均金融资产 ≥600万元",
-        benefits: "全球机场贵宾厅、家族信托、高端医疗绿色通道",
-        fee: "通常免年费",
-      },
-      {
-        entity: "建设银行",
-        cardVisual: { bgFrom: "#1E293B", bgTo: "#0F172A", accent: "#94A3B8", label: "CCB 私人银行", tier: "DIAMOND" },
-        productName: "建行私人银行卡（钻石级）",
-        threshold: "日均金融资产 ≥600万元",
-        benefits: "全球 CIP 通道、三甲医院绿通、艺术品鉴赏",
-        fee: "1800元/年（可减免）",
-      },
-      {
-        entity: "中国银行",
-        cardVisual: { bgFrom: "#111827", bgTo: "#3F1D2B", accent: "#E11D48", label: "BOC 私享", tier: "PRIVATE" },
-        productName: "中银私享卡",
-        threshold: "日均金融资产 ≥800万元",
-        benefits: "Priority Pass 无限次贵宾厅、跨境金融绿色通道",
-        fee: "3600元/年",
-      },
-      {
-        entity: "农业银行",
-        cardVisual: { bgFrom: "#0F172A", bgTo: "#134E4A", accent: "#5EEAD4", label: "ABC 尊然白金", tier: "PLATINUM" },
-        productName: "农行尊然白金卡（私行级）",
-        threshold: "日均金融资产 ≥1000万元",
-        benefits: "特需门诊预约、高端体检、全球机场贵宾厅",
-        fee: "2000元/年",
-      },
-      {
-        entity: "招商银行",
-        cardVisual: { bgFrom: "#18181B", bgTo: "#27272A", accent: "#F59E0B", label: "CMB 私人银行", tier: "SUNFLOWER" },
-        productName: "私人银行卡（钻石级）",
-        threshold: "日均金融资产 ≥1000万元",
-        benefits: "家族办公室、全球资产配置、专属投顾与礼宾",
-        fee: "1000元/年（可减免）",
-      },
-      {
-        entity: "交通银行",
-        cardVisual: { bgFrom: "#0C192C", bgTo: "#1E3A5F", accent: "#38BDF8", label: "BOCOM 沃德", tier: "FORTUNE" },
-        productName: "沃德财富钻石卡",
-        threshold: "日均金融资产 ≥600万元",
-        benefits: "私人银行管家服务、高端信用卡权益联动",
-        fee: "2000元/年",
-      },
-      {
-        entity: "中信银行",
-        cardVisual: { bgFrom: "#1F2937", bgTo: "#374151", accent: "#E5E7EB", label: "CITIC 私行", tier: "DIAMOND" },
-        productName: "私人银行钻石卡",
-        threshold: "日均金融资产 ≥800万元",
-        benefits: "全球机场 CIP 通道、专属理财、健康管理",
-        fee: "1500元/年",
-      },
-      {
-        entity: "光大银行",
-        cardVisual: { bgFrom: "#1E1B4B", bgTo: "#312E81", accent: "#C084FC", label: "CEB 私人银行", tier: "PRIVATE" },
-        productName: "私人银行钻石卡",
-        threshold: "日均金融资产 ≥1000万元",
-        benefits: "全球紧急救援、高端医疗、机场贵宾厅",
-        fee: "免年费（达标客户）",
-      },
-      {
-        entity: "民生银行",
-        cardVisual: { bgFrom: "#171717", bgTo: "#2E2E2E", accent: "#FBBF24", label: "CMBC 私行", tier: "DIAMOND" },
-        productName: "私人银行钻石卡",
-        threshold: "日均金融资产 ≥1000万元",
-        benefits: "家族信托、全球资产配置、高端社交活动",
-        fee: "2000元/年",
-      },
-      {
-        entity: "平安银行",
-        cardVisual: { bgFrom: "#1C1917", bgTo: "#44403C", accent: "#FB923C", label: "PAB 私人银行", tier: "DIAMOND" },
-        productName: "私人银行钻石卡",
-        threshold: "AUM ≥600万元",
-        benefits: "高端体检、全球紧急救援、平安好医生服务",
-        fee: "免年费（达标客户）",
-      },
+    mainTitle: "全球十大 AI 算力巨头",
+    subtitleBar: "从底层光刻机、先进制程代工到超大规模云厂与核电供给的四层权力金字塔",
+    watermark: "公众号 · Web3.Chas00",
+    footerSource: "资料口径：公开财报与行业研究整理 · 仅作产业科普，不构成任何投资建议",
+    pyramidItems: [
+      { rank: 1, name: "NVIDIA 英伟达", enName: "NVIDIA", region: "美国 · 算力芯片霸主", metric: "数据中心毛利 73%+", tag: "GPU 市占超 8 成 + CUDA 生态", domain: "nvidia.com" },
+      { rank: 2, name: "TSMC 台积电", enName: "TSMC", region: "中国台湾 · 先进代工", metric: "3nm/2nm 独家底座", tag: "全球顶尖芯片总代工厂", domain: "tsmc.com" },
+      { rank: 3, name: "Microsoft 微软", enName: "Microsoft", region: "美国 · 云与 AI 入口", metric: "年资本开支领跑", tag: "Azure 算力与企业软件双轮", domain: "microsoft.com" },
+      { rank: 4, name: "SK Hynix", enName: "SK Hynix", region: "韩国 · 高带宽内存", metric: "HBM3E 核心主供", tag: "解决芯片内存墙咽喉", domain: "skhynix.com" },
+      { rank: 5, name: "ASML 阿斯麦", enName: "ASML", region: "荷兰 · 光刻设备", metric: "EUV 全球唯一垄断", tag: "先进制程源头设备商", domain: "asml.com" },
+      { rank: 6, name: "Broadcom 博通", enName: "Broadcom", region: "美国 · 定制 ASIC", metric: "云厂自研芯片推手", tag: "高速交换与定制芯片双王", domain: "broadcom.com" },
+      { rank: 7, name: "AWS", enName: "AWS", region: "公有云龙头", metric: "自研 Trainium", tag: "全球最大云算力底座", domain: "aws.amazon.com" },
+      { rank: 8, name: "Google Cloud", enName: "Google", region: "TPU 全栈生态", metric: "自研芯片 + 模型", tag: "软硬协同压低推理成本", domain: "google.com" },
+      { rank: 9, name: "Vertiv 维谛", enName: "Vertiv", region: "液冷与电源", metric: "单柜功耗破百千瓦", tag: "智算中心散热核心卖水人", domain: "vertiv.com" },
+      { rank: 10, name: "Constellation", enName: "Constellation", region: "核电基础设施", metric: "20 年长约锁供电", tag: "北美 AI 数据中心电力底座", domain: "constellationenergy.com" },
     ],
-    postIntro: "很多人分不清普通储蓄卡和私人银行借记卡的差别。一图梳理国内 10 家主流银行私行级借记卡的资产门槛、核心权益与年费减免规则，看看不同银行的「隐形服务」到底卷在哪里。",
-    postHashtags: ["#一图看懂", "#银行卡权益", "#私人银行", "#财经科普", "#看得懂的李"],
+    pyramidCallouts: [
+      { side: "left", tier: 1, heading: "为什么排第 1？", body: "卖芯片更卖 18 年沉淀的 CUDA 软件生态，让开发者极难迁移，收割全行业算力税。" },
+      { side: "right", tier: 1, heading: "核心商业账本", body: "数据中心营收占比近九成，全球四大云巨头贡献过半采购订单，现金流壁垒极深。" },
+      { side: "left", tier: 2, heading: "晶圆咽喉", body: "不管谁的模型赢，顶尖算力芯片几乎都要找台积电流片与先进封装。" },
+      { side: "right", tier: 2, heading: "资本开支军备赛", body: "头部云巨头单年砸下数百亿美元买算力，抢占企业级 AI 基础设施入口。" },
+      { side: "left", tier: 3, heading: "产能天花板", body: "HBM 堆叠内存与 EUV 光刻机决定全球每年能造出多少张算力卡。" },
+      { side: "right", tier: 3, heading: "定制芯片潮", body: "云厂商联合博通自研 ASIC，试图在推理端降低对单一 GPU 的依赖。" },
+      { side: "bottom", tier: 4, heading: "算力的尽头是电力与散热", body: "北美电网排队动辄数年，科技巨头直接签 20 年核电长约；液冷设备成为新建机房标配。" },
+      { side: "bottom", tier: 4, heading: "商业逻辑结论", body: "越靠近金字塔顶端，竞争者越少、定价权越硬；下游应用混战时，上游卖水人先锁定利润。" },
+    ],
+    postIntro: "谈起 AI 大家总盯着哪家模型跑分高，但拆开全球算力产业链的四层权力金字塔就会发现：越往上走壁垒越硬，从光刻机、先进代工到 HBM 与液冷核电，这 10 家巨头才是真正握住全球 AI 基础设施命脉的卖水人。",
+    postHashtags: ["#一图看懂", "#全球AI算力", "#算力产业链", "#商业逻辑", "#看得懂的李"],
   },
 
-  // 版式 A：复古莫兰迪十宫格深度图鉴（升级版，带核心标签 + 代表公司 + 定制行业图标）
+  // 样式 ②：复古棉纸「壹–拾」莫兰迪十宫格（1:1 复刻 26 转发《中国十大顶级财团》）
   {
-    id: "info-morandi-ai",
+    id: "info-morandi-giants",
     template: "morandi_grid",
-    templateLabel: "版式 A · 复古十宫格深度图鉴",
-    date: "2026-11-28",
+    templateLabel: "样式 ② · 复古棉纸莫兰迪十宫格",
+    date: "2026-11-29",
     status: "待发布",
     kicker: "一图看懂",
     creatorName: "看得懂的李",
     creatorHandle: "@Web3.Chas00",
-    mainTitle: "全球AI算力产业链十大环节",
-    subtitleBar: "从 GPU 芯片、先进封装到光模块与电力配套：看懂谁在 AI 基建里拿到最稳的现金流",
-    watermark: "公众号 · 看得懂的李",
-    footerSource: "资料整理：公开半导体与云厂商财报口径 · 仅作产业科普，不构成任何投资建议",
+    mainTitle: "全球十大商业与金融巨头",
+    subtitleBar: "从万亿资管、全球支付清算到芯片与科技入口：十张真实官方 Logo 卡片看懂谁在掌握全球资金与算力命脉",
+    watermark: "公众号 · Web3.Chas00",
+    footerSource: "资料整理：公开上市公司财报与权威机构年报 · 仅作知识科普，不构成任何投资建议",
     cards: [
-      { numeral: "壹", title: "GPU 与 AI 芯片设计", headerColor: MORANDI_PALETTE[0], iconKind: "chip", badgeColor: "#4338CA", metricTag: "毛利率 70%+ · 利润皇冠", leaders: "英伟达 / AMD / 博通", summary: "算力链条里的绝对核心。决定大模型训练与推理效率天花板，软件生态（CUDA）形成极高切换壁垒。" },
-      { numeral: "贰", title: "先进晶圆代工封装", headerColor: MORANDI_PALETTE[1], iconKind: "factory", badgeColor: "#991B1B", metricTag: "3nm/2nm + CoWoS 阀门", leaders: "台积电 / 三星 / 中芯", summary: "把芯片图纸变成真实硅片的超级工厂。先进制程与 CoWoS 封装产能直接决定全球算力卡的交付速度。" },
-      { numeral: "叁", title: "HBM 高带宽内存", headerColor: MORANDI_PALETTE[2], iconKind: "memory", badgeColor: "#0F766E", metricTag: "产能排至明年 · 强周期", leaders: "SK 海力士 / 三星 / 美光", summary: "模型参数越大越怕「内存墙」。通过 3D 堆叠把数据高速喂给 GPU，直接决定单卡能装多大的模型。" },
-      { numeral: "肆", title: "光模块与高速互联", headerColor: MORANDI_PALETTE[3], iconKind: "fiber", badgeColor: "#15803D", metricTag: "800G/1.6T 放量升级", leaders: "中际旭创 / 新易盛 / Coherent", summary: "万卡集群之间的光纤高速公路。把上万张算力卡连成一台超级计算机，中国供应链在此环节占全球核心份额。" },
-      { numeral: "伍", title: "AI 服务器整机组装", headerColor: MORANDI_PALETTE[4], iconKind: "server", badgeColor: "#B45309", metricTag: "百亿美元级总装订单", leaders: "工业富联 / 超微 / 浪潮", summary: "把芯片、内存、主板与高压电源集成进机柜的总装龙头，直接承接微软、谷歌、Meta 的巨额资本开支。" },
-      { numeral: "陆", title: "液冷与散热系统", headerColor: MORANDI_PALETTE[5], iconKind: "cooling", badgeColor: "#7E22CE", metricTag: "单柜功耗破 100kW 刚需", leaders: "维谛 / 英维克 / 曙光数创", summary: "传统风冷已压不住高密算力发热。冷板式与浸没式液冷成为新建智算中心标配，直接决定机房 PUE 能耗账单。" },
-      { numeral: "柒", title: "电力设备与稳定能源", headerColor: MORANDI_PALETTE[6], iconKind: "power", badgeColor: "#C2410C", metricTag: "北美电网排队 3–5 年", leaders: "GE Vernova / 伊顿 / 思源", summary: "「AI 的尽头是电力」。高压变压器、燃气轮机、核电与储能配套成为北美最紧缺资源，排队甚至比等芯片还久。" },
-      { numeral: "捌", title: "云厂商与智算中心", headerColor: MORANDI_PALETTE[7], iconKind: "cloud", badgeColor: "#047857", metricTag: "年资本开支超千亿美元", leaders: "微软 Azure / AWS / 阿里云", summary: "全球最大的算力包租公。每年砸下巨额资本开支建万卡集群，再通过 API 和云主机按小时租给企业与开发者。" },
-      { numeral: "玖", title: "基础大模型层", headerColor: MORANDI_PALETTE[8], iconKind: "brain", badgeColor: "#BE123C", metricTag: "从比跑分转向比 ROI", leaders: "OpenAI / Anthropic / DeepSeek", summary: "处于聚光灯中央的大脑制造商。核心竞争从单纯拼参数转向推理成本、长上下文与企业级可靠交付。" },
-      { numeral: "拾", title: "行业应用与物理 AI", headerColor: MORANDI_PALETTE[9], iconKind: "robot", badgeColor: "#1D4ED8", metricTag: "决定全链条能否赚回本", leaders: "Cursor / 特斯拉 / 宇树", summary: "整条算力链条的商业终点站。覆盖编程智能体、企业工作流、自动驾驶与工业机器人，正在接受真实付费检验。" },
+      { numeral: "壹", title: "BlackRock 贝莱德", domain: "blackrock.com", headerColor: MORANDI_PALETTE[0], iconKind: "cloud", badgeColor: "#8B7E8A", metricTag: "资管规模超 $10 万亿", leaders: "iShares ETF / 阿拉丁系统", summary: "全球最大资管“隐形房东”。靠低费率 ETF 与阿拉丁风控系统，把全球养老金与主权基金装进自家平台。" },
+      { numeral: "贰", title: "NVIDIA 英伟达", domain: "nvidia.com", headerColor: MORANDI_PALETTE[1], iconKind: "chip", badgeColor: "#9E887E", metricTag: "算力芯片毛利 73%+", leaders: "Blackwell / CUDA 生态", summary: "AI 时代的超级“卖铲人”。靠硬件迭代加软件生态锁死全行业开发者，把单卡生意升级成整座 AI 工厂。" },
+      { numeral: "叁", title: "TSMC 台积电", domain: "tsmc.com", headerColor: MORANDI_PALETTE[2], iconKind: "factory", badgeColor: "#6A9B8E", metricTag: "先进制程全球主导", leaders: "3nm / CoWoS 封装", summary: "全球顶尖芯片的“总制造厂”。苹果、英伟达、高通都得排着队抢它的先进制程与封装产能。" },
+      { numeral: "肆", title: "J.P. Morgan 摩根大通", domain: "jpmorganchase.com", headerColor: MORANDI_PALETTE[3], iconKind: "server", badgeColor: "#729463", metricTag: "美国第一大商业银行", leaders: "投行 / 零售 / JPM Coin", summary: "华尔街最稳的全能金融航母。手握数万亿美元存款与全球企业清算网络，还在推进银行机构私链结算。" },
+      { numeral: "伍", title: "Visa 国际清算网", domain: "visa.com", headerColor: MORANDI_PALETTE[4], iconKind: "fiber", badgeColor: "#B69A52", metricTag: "净利率常年超 50%", leaders: "全球刷卡过路费生意", summary: "不自己放贷、不扛坏账风险，只负责在银行与商户间架高速清算管网，每刷一笔卡稳稳收过路费。" },
+      { numeral: "陆", title: "Apple 苹果", domain: "apple.com", headerColor: MORANDI_PALETTE[5], iconKind: "robot", badgeColor: "#9F6B99", metricTag: "22 亿+ 活跃终端", leaders: "iPhone + 高毛利服务", summary: "消费电子与现金流教科书。靠硬件建立全球高端入口，再用应用商店、云与支付服务源源不断收复购。" },
+      { numeral: "柒", title: "Microsoft 微软", domain: "microsoft.com", headerColor: MORANDI_PALETTE[6], iconKind: "cloud", badgeColor: "#AD7463", metricTag: "企业软件与云双垄断", leaders: "Azure / Office 365", summary: "全球白领桌面与企业云的“水电煤”。把 AI 能力直接塞进数亿企业付费账号里，商业变现路径最清晰。" },
+      { numeral: "捌", title: "招商局集团", domain: "cmhk.com", headerColor: MORANDI_PALETTE[7], iconKind: "power", badgeColor: "#649A74", metricTag: "百年实体+金融双轮", leaders: "招商银行 / 港口物流", summary: "横跨百年历史的“全能财团”。既管着国内顶级零售银行，又掌控全球重要港口、航运与高速公路网络。" },
+      { numeral: "玖", title: "中国平安", domain: "pingan.com", headerColor: MORANDI_PALETTE[8], iconKind: "cooling", badgeColor: "#A65F73", metricTag: "综合金融 + 医疗生态", leaders: "寿险 / 平安银行 / 好医生", summary: "国内罕见的综合金融与医疗健康大平台，用海量个人客户数据打通保险、银行与医疗服务闭环。" },
+      { numeral: "拾", title: "OpenAI", domain: "openai.com", headerColor: MORANDI_PALETTE[9], iconKind: "brain", badgeColor: "#5E83A8", metricTag: "生成式 AI 超级入口", leaders: "ChatGPT / 企业 API", summary: "用一款对话产品点燃全球 AI 浪潮。目前正处在从研究实验室向全球级消费与企业计算平台转型的关键战。" },
     ],
-    postIntro: "很多人谈起 AI 只盯着大模型谁更聪明，但真正先赚到确定性现金流的，往往是藏在背后的「卖铲子」产业链。从芯片、光模块到电力和液冷，一图理清全球 AI 算力十大核心环节的商业分工与代表玩家。",
-    postHashtags: ["#一图看懂", "#AI算力产业链", "#芯片与算力", "#商业逻辑", "#看得懂的李"],
+    postIntro: "看懂商业世界最好的方式，不是每天追杂乱消息，而是先把真正掌握全球资金、算力、清算和入口的顶级巨头装进脑子里。10 张真实官方 Logo 卡片，用大白话一次讲清它们的赚钱逻辑。",
+    postHashtags: ["#一图看懂", "#商业巨头", "#金融逻辑", "#商业认知", "#看得懂的李"],
   },
 
-  // 版式 B：产业链全景分层图（对标《中国 AI 产业链全景图》《英伟达业务全景图》）
+  // 样式 ③：黑顶高对比多维分组大表（1:1 复刻 12 转发《全网最全 U 卡对比图》）
   {
-    id: "info-chain-physical-ai",
-    template: "layered_chain",
-    templateLabel: "版式 B · 产业链全景分层图",
-    date: "2026-11-28",
+    id: "info-black-payment-table",
+    template: "black_table",
+    templateLabel: "样式 ③ · 黑顶高对比多维大表",
+    date: "2026-11-29",
     status: "待发布",
     kicker: "一图看懂",
     creatorName: "看得懂的李",
     creatorHandle: "@Web3.Chas00",
-    mainTitle: "中国「物理 AI」与具身智能产业链全景图",
-    subtitleBar: "从核心零部件、感知决策系统到整机制造与工厂场景：拆解制造业大国的新护城河",
-    watermark: "公众号 · 看得懂的李",
-    footerSource: "资料整理：公开产业白皮书与上市公司主营业务梳理 · 仅作行业研究参考",
-    layers: [
+    mainTitle: "全球跨境支付与合规稳定币对比表",
+    subtitleBar: "剥离投机噪音，用传统金融账本视角横向对比 9 种主流跨境清算与代币化通道",
+    watermark: "公众号 · Web3.Chas00",
+    footerSource: "资料整理：BIS 与公开机构白皮书 · 仅作行业科普研究，严禁参与任何非法换汇",
+    blackTableHeaders: ["方案 / 机构", "底层机制", "准入门槛", "清算速度", "综合成本", "合规评价"],
+    blackTableGroups: [
       {
-        layerName: "上游 · 核心硬件与动力执行层",
-        subtitle: "决定机器人精度、寿命与单机降本速度（占整机 BOM 成本超 60%）",
-        accentColor: "#1D4ED8",
-        bgTint: "#EFF6FF",
-        nodes: [
-          { title: "精密减速器", barrier: "谐波/RV/行星丝杠，决定关节定位精度", margin: "高壁垒 · 毛利 35%–45%", companies: ["绿的谐波", "双环传动", "中大力德"] },
-          { title: "伺服电机与空心杯", barrier: "灵巧手与关节驱动核心，追求高扭矩密度", margin: "中高端国产替代加速", companies: ["汇川技术", "鸣志电器", "雷赛智能"] },
-          { title: "力矩与视觉传感器", barrier: "六维力传感器 + 3D 视觉，赋予机器触觉", margin: "高弹性 · 单机用量大", companies: ["柯力传感", "奥比中光", "速腾聚创"] },
+        groupName: "传统跨境清算",
+        rows: [
+          { entity: "SWIFT 电汇", domain: "swift.com", mechanism: "全球银行代理行网络", threshold: "银行开户 + 合规审核", speed: "1–3 工作日", fee: "$15–$45/笔", status: "check", statusNote: "最主流" },
+          { entity: "Visa 国际卡网", domain: "visa.com", mechanism: "持牌发卡与卡组织清算", threshold: "银行发卡实名审核", speed: "秒授权/T+2", fee: "1.5%–3.0%", status: "check", statusNote: "消费强" },
+          { entity: "Wise 跨境账户", domain: "wise.com", mechanism: "多国本地资金池对冲", threshold: "实名 KYC 验证", speed: "几分钟–1天", fee: "0.4%–1.2%", status: "check", statusNote: "透明低费" },
         ],
       },
       {
-        layerName: "中游 · 具身大模型与运动控制层",
-        subtitle: "让机器人从「按固定代码重复」升级为「看懂环境自主干活」",
-        accentColor: "#0F766E",
-        bgTint: "#F0FDFA",
-        nodes: [
-          { title: "多模态具身大脑", barrier: "视觉-语言-动作 (VLA) 端到端模型", margin: "数据闭环决定代差", companies: ["华为盘古", "千问", "DeepSeek生态"] },
-          { title: "仿真训练与合成数据", barrier: "物理引擎虚拟试错，降低真机训练成本", margin: "算力与算法双重门槛", companies: ["NVIDIA Isaac", "宇树仿真", "智元平台"] },
+        groupName: "合规美元稳定币",
+        rows: [
+          { entity: "Circle (USDC)", domain: "circle.com", mechanism: "100% 现金 + 短期美债", threshold: "欧美多地持牌监管", speed: "7×24h 秒级", fee: "<$0.05 (L2)", status: "check", statusNote: "审计透明" },
+          { entity: "PayPal (PYUSD)", domain: "paypal.com", mechanism: "支付巨头生态稳定币", threshold: "PayPal 账户实名", speed: "生态内即时", fee: "生态内免佣", status: "check", statusNote: "商户切入" },
+          { entity: "Tether (USDT)", domain: "tether.to", mechanism: "美债为主 + 多元储备", threshold: "离岸合规发行架构", speed: "7×24h 秒级", fee: "$0.1–$1", status: "warn", statusNote: "体量最大" },
         ],
       },
       {
-        layerName: "下游 · 整机制造与系统集成层",
-        subtitle: "供应链整合能力 + 规模化量产降本的正面战场",
-        accentColor: "#B45309",
-        bgTint: "#FFFBEB",
-        nodes: [
-          { title: "人形与四足机器人整机", barrier: "将单台成本从百万级压向十万级商用线", margin: "拼量产与供应链整合", companies: ["宇树科技", "优必选", "智元机器人", "众擎"] },
-          { title: "工业机械臂与产线集成", barrier: "已跑通汽车、3C 电子与新能源产线 ROI", margin: "现金流最稳 · 持续放量", companies: ["埃斯顿", "汇川工业", "新松", "库卡(美的)"] },
-        ],
-      },
-      {
-        layerName: "终端 · 真实场景与产线数据飞轮",
-        subtitle: "中国制造业最大护城河：海量真实工厂工位持续反哺模型迭代",
-        accentColor: "#9D174D",
-        bgTint: "#FDF2F8",
-        nodes: [
-          { title: "汽车与 3C 装配产线", barrier: "标准化程度高，率先规模上岗搬运与质检", margin: "头部车企率先买单", companies: ["比亚迪工厂", "蔚来/极氪", "富士康"] },
-          { title: "智慧物流与特种巡检", barrier: "仓储分拣、电力/矿山高危巡检刚需替代", margin: "回本周期 1.5–2.5 年", companies: ["京东物流", "顺丰", "国家电网"] },
+        groupName: "机构代币化方案",
+        rows: [
+          { entity: "JPM Coin", domain: "jpmorganchase.com", mechanism: "摩根大通机构专属私链", threshold: "大型跨国企业客户", speed: "7×24h 实时", fee: "机构协议费", status: "check", statusNote: "银行级" },
+          { entity: "贝莱德 BUIDL", domain: "blackrock.com", mechanism: "代币化短期美债基金", threshold: "合格机构投资者", speed: "链上即时赎回", fee: "0.2%–0.5%", status: "check", statusNote: "生息底仓" },
+          { entity: "非法地下换汇", mechanism: "无监管个人场外对敲", threshold: "无合规保障（极高危）", speed: "极不确定", fee: "隐性高点差", status: "cross", statusNote: "极易冻卡" },
         ],
       },
     ],
-    postIntro: "软件大模型的下半场卷向「物理 AI」。相比纯数字世界，中国庞大的工厂网络和完整机电供应链，正在把具身智能从实验室演示推向产线规模落地。一图拆清上游核心部件、中游大脑到下游整机与场景的完整版图。",
-    postHashtags: ["#一图看懂", "#物理AI", "#具身智能", "#机器人产业链", "#看得懂的李"],
+    blackTableTakeaway: "传统 SWIFT 胜在银行主权信用但周末停摆且费率高；合规稳定币与银行代币化本质是「全天候可编程美元清算层」，正被传统金融巨头加速吸收进主流基础设施。普通人务必远离一切地下场外换汇通道。",
+    postIntro: "跨境资金到底是怎么在全球流转的？一图横向对比传统银行 SWIFT、卡组织、合规美元稳定币与摩根大通/贝莱德机构代币化方案的底层机制、速度、成本与合规边界，收藏这张表就够了。",
+    postHashtags: ["#一图看懂", "#跨境支付", "#金融基础设施", "#合规科普", "#看得懂的李"],
   },
 ];
 

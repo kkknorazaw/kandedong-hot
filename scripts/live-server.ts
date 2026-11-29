@@ -1125,8 +1125,28 @@ createServer(async (req, res) => {
           rank: hotMatch.rank,
         },
         developments: [
-          { id: `${hotMatch.publicId}-dev-1`, title: `全网在争什么：${hotMatch.debate}`, summary: hotMatch.debate, firstReportAt: latestAt, reportCount: hotMatch.reports.length },
-          { id: `${hotMatch.publicId}-dev-2`, title: `公众号安全切角：${hotMatch.angle}`, summary: hotMatch.angle, firstReportAt: firstAt, reportCount: 1 },
+          {
+            factId: `${hotMatch.publicId}-dev-1`,
+            title: `全网在争什么：${hotMatch.debate}`,
+            firstReportAt: latestAt,
+            reportCount: hotMatch.reports.length,
+            representative: {
+              id: hotMatch.reports[0]?.id ?? state.items[0]?.id ?? "live-1",
+              title: hotMatch.reports[0]?.title ?? hotMatch.title,
+              source: { name: hotMatch.reports[0]?.sourceName ?? "Followin 社交热榜" },
+            },
+          },
+          {
+            factId: `${hotMatch.publicId}-dev-2`,
+            title: `公众号安全切角：${hotMatch.angle}`,
+            firstReportAt: firstAt,
+            reportCount: 1,
+            representative: {
+              id: hotMatch.reports[hotMatch.reports.length - 1]?.id ?? hotMatch.reports[0]?.id ?? state.items[0]?.id ?? "live-1",
+              title: hotMatch.reports[hotMatch.reports.length - 1]?.title ?? hotMatch.title,
+              source: { name: "看得懂主编切角" },
+            },
+          },
         ] as any,
         officialReports: [],
         timeline: hotMatch.reports.map((r) => ({
@@ -1137,8 +1157,11 @@ createServer(async (req, res) => {
           publishedAt: r.publishedAt,
           selected: r.selected,
         })),
-        heat: hotMatch.spark.map((v, i) => ({ at: new Date(Date.now() - (hotMatch.spark.length - 1 - i) * 3600_000).toISOString(), value: v })) as any,
-        related: state.hotStories.filter((x) => x.publicId !== hotMatch.publicId).slice(0, 3).map((x) => ({ publicId: x.publicId, title: x.title, heat: x.heat, reportCount: x.reports.length })) as any,
+        heat: [],
+        related: state.hotStories
+          .filter((x) => x.publicId !== hotMatch.publicId)
+          .slice(0, 3)
+          .map((x) => ({ publicId: x.publicId, title: x.title, relation: "related" as const })) as any,
         topics: [],
         mentions: [],
       };

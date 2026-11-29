@@ -17,6 +17,13 @@ export interface RadarTrack {
   enabled: boolean;
 }
 
+export interface FollowinRadarConfig {
+  enabled: boolean;
+  queries: string[];
+  sources: string[];
+  limitPerQuery: number;
+}
+
 export interface RadarConfig {
   sources: RadarSource[];
   tracks: RadarTrack[];
@@ -24,6 +31,7 @@ export interface RadarConfig {
   sortMode: "time_desc" | "today_score";
   maxAgeHours: number;
   overseasRatio: number;
+  followin: FollowinRadarConfig;
 }
 
 export const DEFAULT_TRACKS: RadarTrack[] = [
@@ -77,6 +85,15 @@ export function buildDefaultRadarConfig(): RadarConfig {
     sortMode: "time_desc",
     maxAgeHours: 72,
     overseasRatio: 70,
+    followin: {
+      enabled: true,
+      queries: [
+        "Federal Reserve macro economy treasury tariff supply chain",
+        "AI compute Nvidia OpenAI stablecoin RWA regulation",
+      ],
+      sources: ["media", "research"],
+      limitPerQuery: 6,
+    },
   };
 }
 

@@ -8,6 +8,8 @@ export function meta() {
 export default function EditorialRadarPage() {
   const [config, setConfig] = useState<RadarConfig>(() => buildDefaultRadarConfig());
   const [statusMeta, setStatusMeta] = useState<{ updatedAt: string; fetchedSources: number; totalSources: number; itemCount: number } | null>(null);
+  const [followinMeta, setFollowinMeta] = useState<{ configured: boolean; count: number; error: string | null } | null>(null);
+  const [newFollowinQuery, setNewFollowinQuery] = useState("");
   const [newKeyword, setNewKeyword] = useState("");
   const [newSourceName, setNewSourceName] = useState("");
   const [newSourceUrl, setNewSourceUrl] = useState("");
@@ -26,13 +28,18 @@ export default function EditorialRadarPage() {
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (d?.config) {
-          setConfig(d.config);
+          setConfig({
+            ...buildDefaultRadarConfig(),
+            ...d.config,
+            followin: { ...buildDefaultRadarConfig().followin, ...(d.config.followin ?? {}) },
+          });
           setStatusMeta({
             updatedAt: d.updatedAt || "",
             fetchedSources: d.fetchedSources || 0,
             totalSources: d.totalSources || d.config.sources.length,
             itemCount: d.itemCount || 0,
           });
+          if (d.followin) setFollowinMeta(d.followin);
         }
       })
       .catch(() => {
@@ -254,6 +261,114 @@ export default function EditorialRadarPage() {
               </button>
             ))}
           </div>
+        </div>
+      </section>
+
+      {/* 1.5 Followin MCP 实时信源控制卡 */}
+      <section className="mb-6 rounded-xl border border-accent/30 bg-bg-elevated p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-sm font-bold text-ink">Followin MCP 实时信源（财经 / 科技 / 研报快讯）</h2>
+              <span
+                className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                  followinMeta?.configured
+                    ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                    : "bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                }`}
+              >
+                {followinMeta?.configured
+                  ? `已连通 · 本轮贡献 ${followinMeta.count} 条`
+                  : "等待环境变量 FOLLOWIN_API_KEY"}
+              </span>
+            </div>
+            <p className="mt-0.5 text-xs text-ink-3">
+              通过 Streamable HTTP 实时拉取 Followin `news`（媒体 + 研报），与 18 个 RSS 混合去噪后严格按时间倒序展示。
+            </p>
+          </div>
+          <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-line bg-bg-sunk px-3 py-1.5 text-xs font-semibold text-ink">
+            <input
+              type="checkbox"
+              checked={config.followin?.enabled ?? true}
+              onChange={() =>
+                setConfig((p) => ({
+                  ...p,
+                  followin: { ...(p.followin ?? buildDefaultRadarConfig().followin), enabled: !(p.followin?.enabled ?? true) },
+                }))
+              }
+              className="accent-[var(--accent)]"
+            />
+            {config.followin?.enabled ?? true ? "已开启 Followin 抓取" : "已暂停 Followin 抓取"}
+          </label>
+        </div>
+
+        <div className="mt-3 flex flex-wrap gap-2">
+          <input
+            value={newFollowinQuery}
+            onChange={(e) => setNewFollowinQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                const q = newFollowinQuery.trim();
+                if (!q) return;
+                setConfig((p) => ({
+                  ...p,
+                  followin: {
+                    ...(p.followin ?? buildDefaultRadarConfig().followin),
+                    queries: Array.from(new Set([...(p.followin?.queries ?? []), q])),
+                  },
+                }));
+                setNewFollowinQuery("");
+              }
+            }}
+            placeholder="新增 Followin 实时检索词（英文召回最佳，如：US Treasury yields tariff AI chips）"
+            className="min-w-[260px] flex-1 rounded-lg border border-line bg-bg px-3 py-2 text-xs text-ink outline-none focus:border-accent"
+          />
+          <button
+            type="button"
+            onClick={() => {
+              const q = newFollowinQuery.trim();
+              if (!q) return;
+              setConfig((p) => ({
+                ...p,
+                followin: {
+                  ...(p.followin ?? buildDefaultRadarConfig().followin),
+                  queries: Array.from(new Set([...(p.followin?.queries ?? []), q])),
+                },
+              }));
+              setNewFollowinQuery("");
+            }}
+            className="rounded-lg bg-accent px-3.5 py-2 text-xs font-semibold text-white hover:opacity-90"
+          >
+            + 添加检索词
+          </button>
+        </div>
+
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          {(config.followin?.queries ?? []).map((q) => (
+            <span
+              key={q}
+              className="inline-flex items-center gap-1.5 rounded-full border border-accent/30 bg-accent/10 px-2.5 py-1 text-xs text-ink"
+            >
+              {q}
+              <button
+                type="button"
+                onClick={() =>
+                  setConfig((p) => ({
+                    ...p,
+                    followin: {
+                      ...(p.followin ?? buildDefaultRadarConfig().followin),
+                      queries: (p.followin?.queries ?? []).filter((item) => item !== q),
+                    },
+                  }))
+                }
+                className="text-ink-3 hover:text-red-500"
+                title="移除"
+              >
+                ×
+              </button>
+            </span>
+          ))}
         </div>
       </section>
 

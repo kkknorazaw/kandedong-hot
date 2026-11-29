@@ -8,6 +8,7 @@ import {
   isBlockedByRadar,
   sortItemsByRadar,
 } from "../modules/studio/radar-config.ts";
+import { fetchFollowinNews } from "../modules/studio/followin-client.ts";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const OUT_FILE = path.join(ROOT, "apps/pages/public/live-feed.json");
@@ -76,21 +77,34 @@ async function fetchAllFeeds() {
   const enabledSources = config.sources.filter((s) => s.enabled);
   const all: RawFeedItem[] = [];
   let okCount = 0;
-  await Promise.allSettled(
-    enabledSources.map(async (s) => {
-      const res = await fetch(s.url, {
-        headers: { "User-Agent": "KanDeDongBot/1.0 (+https://github.com/kkknorazaw/kandedong-hot)" },
-        signal: AbortSignal.timeout(12_000),
-      });
-      if (!res.ok) return;
-      const xml = await res.text();
-      const parsed = parseRss(xml, s.id, s.name, s.region);
-      if (parsed.length > 0) {
-        okCount++;
-        all.push(...parsed);
-      }
+  const [, followinRes] = await Promise.all([
+    Promise.allSettled(
+      enabledSources.map(async (s) => {
+        const res = await fetch(s.url, {
+          headers: { "User-Agent": "KanDeDongBot/1.0 (+https://github.com/kkknorazaw/kandedong-hot)" },
+          signal: AbortSignal.timeout(12_000),
+        });
+        if (!res.ok) return;
+        const xml = await res.text();
+        const parsed = parseRss(xml, s.id, s.name, s.region);
+        if (parsed.length > 0) {
+          okCount++;
+          all.push(...parsed);
+        }
+      }),
+    ),
+    fetchFollowinNews({
+      enabled: config.followin.enabled,
+      queries: config.followin.queries,
+      sources: config.followin.sources,
+      limitPerQuery: config.followin.limitPerQuery,
+      timeRange: "24h",
     }),
-  );
+  ]);
+  if (followinRes.items.length > 0) {
+    console.log(`Followin MCP fetched ${followinRes.items.length} live news items.`);
+    all.push(...followinRes.items);
+  }
 
   // 第一阶段硬过滤：时效窗口 + 屏蔽词 + 严格按时间倒序 + 70/30 配比
   const cutoff = Date.now() - config.maxAgeHours * 3600_000;

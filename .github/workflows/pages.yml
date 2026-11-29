@@ -39,6 +39,7 @@ jobs:
       - name: Fetch live RSS & curate with Gemini
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          FOLLOWIN_API_KEY: ${{ secrets.FOLLOWIN_API_KEY }}
         run: node scripts/pages-refresh.ts
 
       - name: Build static GitHub Pages bundle

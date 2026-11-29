@@ -66,6 +66,7 @@ interface LiveState {
   dailyHeadline: string;
   dailyLead: string;
   items: SiteItemDetail[];
+  poolItems: SiteItemDetail[];
   agents: StudioAgent[];
   drafts: DraftArticle[];
   infographics: InfographicPost[];
@@ -106,7 +107,7 @@ function decodeXml(s: string): string {
 function parseRss(xml: string, sourceId: string, sourceName: string, region: "overseas" | "cn", domain: "web3" | "macro-ai"): RawFeedItem[] {
   const items: RawFeedItem[] = [];
   const blocks = xml.match(/<(?:item|entry)\b[\s\S]*?<\/(?:item|entry)>/gi) ?? [];
-  for (const b of blocks.slice(0, 8)) {
+  for (const b of blocks.slice(0, 15)) {
     const title = decodeXml(b.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? "");
     const link =
       b.match(/<link\b[^>]*href=["']([^"']+)["']/i)?.[1] ??
@@ -191,6 +192,7 @@ let state: LiveState = {
   dailyHeadline: "正在按 70/30 信源池抓取最新财经科技动态…",
   dailyLead: "首次抓取约需 10–20 秒，完成后将按真实发布时间严格倒序展示由 Gemini 精选的五大核心赛道要闻。",
   items: [],
+  poolItems: [],
   agents: DEFAULT_AGENTS,
   drafts: INITIAL_DRAFTS,
   infographics: INITIAL_INFOGRAPHICS,
@@ -210,6 +212,7 @@ async function loadCache() {
     if (parsed.items?.length) {
       state = { ...state, ...parsed, radarConfig: state.radarConfig };
       state.items = sortItemsByRadar(state.items, state.radarConfig.sortMode);
+      state.poolItems = sortItemsByRadar(parsed.poolItems?.length ? parsed.poolItems : state.items, state.radarConfig.sortMode);
     }
   } catch {
     // first run
@@ -340,6 +343,104 @@ async function generateInfographicFromTopic(topic: string, template: Infographic
   };
 }
 
+function inferQuickCategory(r: RawFeedItem): string {
+  if (r.domain === "web3") return "web3";
+  const text = `${r.sourceName} ${r.title}`.toLowerCase();
+  if (/fed|imf|bis|economy|markets|treasury|rate|inflation|gdp|tariff|宏观|央行|美债|通胀|汇率/.test(text)) return "macro";
+  if (/nvidia|openai|deepmind|tech|ai|chip|gpu|cloud|infoq|算力|模型|芯片|机器人|人工智能/.test(text)) return "tech-ai";
+  return "industry";
+}
+
+function rawToPoolItem(r: RawFeedItem, idx: number): SiteItemDetail {
+  const isZh = /[\u4e00-\u9fa5]{4,}/.test(r.title);
+  const cat = inferQuickCategory(r);
+  return {
+    id: `pool-${Date.now()}-${idx + 1}-${Math.random().toString(36).slice(2, 6)}`,
+    title: r.title,
+    originalTitle: r.title,
+    summary: r.summary || r.title,
+    reason: null,
+    source: { id: r.sourceId, name: r.sourceName },
+    links: { original: r.link },
+    publishedAt: r.publishedAt,
+    discoveredAt: r.publishedAt,
+    timelineAt: r.publishedAt,
+    category: cat as any,
+    tags: [r.domain === "web3" ? "数字金融" : r.region === "cn" ? "国内中文" : "海外一手", r.sourceName],
+    score: 72,
+    selected: false,
+    channel: "news" as const,
+    story: null,
+    x: null,
+    readingMode: "full" as const,
+    author: r.sourceName,
+    body: {
+      zh: `<p>${r.summary || r.title}</p><p><a href="${r.link}" target="_blank" rel="noopener">查看原始出处 →</a></p>`,
+      original: null,
+      zhKind: "original" as const,
+      complete: true,
+    },
+    outline: [],
+    relatedStories: [],
+    topics: [],
+    tagTopics: {},
+    daily: { key: bjtDayKey(r.publishedAt), lead: false },
+    indexable: true,
+    googleNoindex: false,
+    markdownAvailable: false,
+    group: null,
+    hasTranslation: isZh,
+    bodyLanguage: isZh ? "zh" : "en",
+    mentions: [],
+  };
+}
+
+let translatingPool = false;
+async function translatePoolBatch() {
+  if (translatingPool) return;
+  translatingPool = true;
+  try {
+    const validCats = ["macro", "tech-ai", "industry", "web3", "security", "visual", "opinion"];
+    const pending = state.poolItems.filter((i) => !i.hasTranslation && !/[\u4e00-\u9fa5]{4,}/.test(i.title)).slice(0, 50);
+    if (!pending.length) return;
+    for (let start = 0; start < pending.length; start += 25) {
+      const chunk = pending.slice(start, start + 25);
+      try {
+        const input = chunk.map((i) => ({ id: i.id, title: i.title, summary: (i.summary || "").slice(0, 120) }));
+        const res = await callLLMJson(
+          `你是财经科技快讯极速翻译助手。将输入的英文新闻列表逐条翻译为平实简洁的中文标题与 45 字内中文摘要，并判断分类 c（只能是 macro/tech-ai/industry/web3/security）。严禁添加夸张词。
+只返回合法 JSON：{"items":[{"id":"原id","t":"中文标题","s":"45字内中文摘要","c":"macro"}]}`,
+          JSON.stringify(input),
+          3500,
+        );
+        const map = new Map<string, any>((res?.items ?? []).map((x: any) => [String(x.id), x]));
+        let updated = 0;
+        for (const item of state.poolItems) {
+          const tr = map.get(item.id);
+          if (!tr?.t) continue;
+          item.title = String(tr.t).trim();
+          if (tr.s) item.summary = String(tr.s).trim();
+          if (validCats.includes(tr.c)) item.category = tr.c;
+          item.hasTranslation = true;
+          item.bodyLanguage = "zh";
+          item.body = {
+            zh: `<p>${item.summary || item.title}</p><p><a href="${item.links.original}" target="_blank" rel="noopener">查看原始出处 →</a></p>`,
+            original: item.originalTitle,
+            zhKind: "original",
+            complete: true,
+          };
+          updated++;
+        }
+        if (updated > 0) await saveCache();
+      } catch (e) {
+        console.warn("Background pool translation chunk skipped:", e instanceof Error ? e.message : String(e));
+      }
+    }
+  } finally {
+    translatingPool = false;
+  }
+}
+
 let refreshing = false;
 async function refreshFeeds(trigger = "定时任务") {
   if (refreshing) return { ok: true, status: "already_refreshing" };
@@ -383,7 +484,7 @@ async function refreshFeeds(trigger = "定时任务") {
       rawItems.push(...followinRes.items);
     }
 
-    // 第一阶段硬过滤：时效窗口 + 屏蔽关键词 + URL 去重 + 严格按发布时间倒序 + 40/60（数字金融 vs 宏观AI）扩大候选池至 36 条
+    // 第一阶段硬过滤：全量秒入「全部动态」池（最多保留 200 条 72h 实时流，一条不漏！）
     const cutoff = Date.now() - (cfg.maxAgeHours || 72) * 3600_000;
     const seenLinks = new Set<string>();
     const cleanRaw = rawItems.filter((r) => {
@@ -395,6 +496,24 @@ async function refreshFeeds(trigger = "定时任务") {
     });
     cleanRaw.sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime());
 
+    // 立即将全部 cleanRaw 合并进 state.poolItems（保留已翻译/已精编版本）
+    const existingPoolByUrl = new Map<string, SiteItemDetail>();
+    for (const prev of state.poolItems) {
+      const ts = prev.publishedAt ? new Date(prev.publishedAt).getTime() : Date.now();
+      if (!Number.isNaN(ts) && ts < cutoff) continue;
+      if (isBlockedByRadar(`${prev.title} ${prev.summary ?? ""}`, cfg.blockedKeywords)) continue;
+      existingPoolByUrl.set(prev.links.original || prev.title, prev);
+    }
+    cleanRaw.forEach((r, idx) => {
+      if (!existingPoolByUrl.has(r.link)) {
+        existingPoolByUrl.set(r.link, rawToPoolItem(r, idx));
+      }
+    });
+    state.poolItems = sortItemsByRadar(Array.from(existingPoolByUrl.values()), cfg.sortMode).slice(0, 200);
+    state.rawCount = state.poolItems.length;
+    await saveCache();
+
+    // 第二阶段：从最新池按 40/60 配比抽 36 条进 Gemini 精编（首页「精选」稳定维持 25–40 条）
     const totalPool = 36;
     const web3Pct = Math.min(Math.max(cfg.web3Ratio ?? 40, 15), 75);
     const targetWeb3 = Math.round((totalPool * web3Pct) / 100);
@@ -415,19 +534,20 @@ async function refreshFeeds(trigger = "定时任务") {
       try {
         const sysPrompt = buildEditorialSystemPrompt(cfg);
         const batches = [topRaw.slice(0, 18), topRaw.slice(18, 36)].filter((b) => b.length > 0);
-        const batchResults = await Promise.allSettled(
-          batches.map((b) => callLLMJson(sysPrompt, JSON.stringify(b), 4500)),
-        );
         const mergedAiItems: any[] = [];
         let gotHeadline = false;
-        for (const r of batchResults) {
-          if (r.status === "fulfilled" && r.value) {
-            if (!gotHeadline && r.value.dailyHeadline) {
-              dailyHeadline = r.value.dailyHeadline;
-              dailyLead = r.value.dailyLead || dailyLead;
+        // 错峰串行两批调用，避免并发打满 Gemini 503 限流，稳定产出 25–32 条精选
+        for (const b of batches) {
+          try {
+            const val = await callLLMJson(sysPrompt, JSON.stringify(b), 4500);
+            if (!gotHeadline && val?.dailyHeadline) {
+              dailyHeadline = val.dailyHeadline;
+              dailyLead = val.dailyLead || dailyLead;
               gotHeadline = true;
             }
-            if (Array.isArray(r.value.items)) mergedAiItems.push(...r.value.items);
+            if (Array.isArray(val?.items)) mergedAiItems.push(...val.items);
+          } catch (batchErr) {
+            console.warn("Curation batch skipped:", batchErr instanceof Error ? batchErr.message : String(batchErr));
           }
         }
         if (mergedAiItems.length === 0) throw new Error("All Gemini curation batches failed");
@@ -516,7 +636,7 @@ async function refreshFeeds(trigger = "定时任务") {
       }
     }
 
-    // 滚动增量合并去重（保留 72 小时内最多 60 条高纯度实时流），严格按时间倒序排列
+    // 滚动增量合并去重（首页精选保留 40 条，全量池同步精选标记并保留 200 条）
     if (curatedItems.length > 0) {
       const mergedMap = new Map<string, SiteItemDetail>();
       for (const item of [...curatedItems, ...state.items]) {
@@ -526,16 +646,24 @@ async function refreshFeeds(trigger = "定时任务") {
         const key = item.links.original || item.title;
         if (!mergedMap.has(key)) mergedMap.set(key, item);
       }
-      state.items = sortItemsByRadar(Array.from(mergedMap.values()), cfg.sortMode).slice(0, 60);
+      state.items = sortItemsByRadar(Array.from(mergedMap.values()), cfg.sortMode).slice(0, 40);
       state.dailyHeadline = dailyHeadline;
       state.dailyLead = dailyLead;
+
+      // 将精编中文条目同步回全量池（带 selected: true 徽章）
+      const poolMap = new Map<string, SiteItemDetail>();
+      for (const p of state.poolItems) poolMap.set(p.links.original || p.title, p);
+      for (const c of state.items) poolMap.set(c.links.original || c.title, { ...c, selected: true });
+      state.poolItems = sortItemsByRadar(Array.from(poolMap.values()), cfg.sortMode).slice(0, 200);
     }
     state.updatedAt = bjtDateTime();
     state.fetchedSources = okSources;
     state.totalSources = enabledSources.length;
-    state.rawCount = rawItems.length;
-    addLog(`[${trigger}] 成功抓取 ${okSources}/${enabledSources.length} 个 RSS 源 + Followin MCP (${state.followinCount ?? 0} 条)，清洗后 ${cleanRaw.length} 条 → 已按时间倒序更新 ${state.items.length} 条精选`);
+    state.rawCount = state.poolItems.length;
+    addLog(`[${trigger}] 抓取 ${okSources}/${enabledSources.length} RSS + Followin (${state.followinCount ?? 0} 条) → 全部动态 ${state.poolItems.length} 条，首页精选 ${state.items.length} 条`);
     await saveCache();
+    // 后台异步将全量池剩余英文新闻极速翻成中文标题
+    void translatePoolBatch();
 
     // 每日保底自动生成：优先从「今天最新」且命中核心赛道的头条中选 1 条生成 ≥1500 字深度长文
     const today = bjtDate();
@@ -712,7 +840,10 @@ createServer(async (req, res) => {
   if (p === "/api/site/changelog") return send(changelog);
   if (p === "/api/site/track") { res.statusCode = 204; return res.end(); }
   if (p === "/api/site/stats") {
-    const s: SiteStats = { sources: state.totalSources, sourceKinds: { rss: state.totalSources }, items: state.rawCount || state.items.length, selected: state.items.length, dailies: 1, day: { collected: state.rawCount, selected: state.items.length }, sampleSources: sourcesData.sources.map((x) => ({ name: x.name, kind: x.kind, heatOnly: false })), latest: state.items.slice(0, 5).map((i) => ({ id: i.id, title: i.title, source: i.source.name })) };
+    const today = bjtDate();
+    const todayPool = state.poolItems.filter((i) => bjtDayKey(i.publishedAt) === today).length;
+    const todaySel = state.items.filter((i) => bjtDayKey(i.publishedAt) === today).length;
+    const s: SiteStats = { sources: state.totalSources, sourceKinds: { rss: state.totalSources }, items: state.poolItems.length || state.items.length, selected: state.items.length, dailies: 1, day: { collected: todayPool, selected: todaySel }, sampleSources: sourcesData.sources.map((x) => ({ name: x.name, kind: x.kind, heatOnly: false })), latest: state.items.slice(0, 5).map((i) => ({ id: i.id, title: i.title, source: i.source.name })) };
     return send(s);
   }
   if (p === "/api/site/timeline") {
@@ -738,13 +869,19 @@ createServer(async (req, res) => {
   if (p === "/api/site/pool") {
     const cat = url.searchParams.get("category");
     const q = url.searchParams.get("q")?.trim().toLowerCase() || null;
+    const page = Math.max(1, Number(url.searchParams.get("page") || 1) || 1);
+    const pageSize = Math.min(50, Math.max(10, Number(url.searchParams.get("pageSize") || 30) || 30));
+    const sourceList = state.poolItems.length ? state.poolItems : state.items;
     const filtered = sortItemsByRadar(
-      state.items.filter((i) => (!cat || i.category === cat) && (!q || i.title.toLowerCase().includes(q) || (i.summary ?? "").toLowerCase().includes(q))),
+      sourceList.filter((i) => (!cat || i.category === cat) && (!q || i.title.toLowerCase().includes(q) || (i.summary ?? "").toLowerCase().includes(q))),
       state.radarConfig.sortMode,
     );
     const today = bjtDate();
     const todayCount = filtered.filter((i) => bjtDayKey(i.publishedAt) === today).length;
-    const body: PoolResponse = { filters: { channel: "all", category: (cat as any) || null, tag: null, q, tab: "time" }, items: filtered.map(toSummary), page: 1, pageCount: 1, total: filtered.length, todayCount, freshness: new Date().toISOString() };
+    const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
+    const safePage = Math.min(page, pageCount);
+    const slice = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
+    const body: PoolResponse = { filters: { channel: "all", category: (cat as any) || null, tag: null, q, tab: "time" }, items: slice.map(toSummary), page: safePage, pageCount, total: filtered.length, todayCount, freshness: new Date().toISOString() };
     return send(body);
   }
   if (p === "/api/site/hot") {
@@ -769,7 +906,7 @@ createServer(async (req, res) => {
     return send(page);
   }
   if (p === "/api/site/search/suggestions") return send({ topics: [], hot: state.items.slice(0, 3).map((i, idx) => ({ rank: idx + 1, title: i.title, to: `/items/${i.id}` })) });
-  if (p.startsWith("/api/site/items/")) { const id = decodeURIComponent(p.slice(16).replace(/\/original$/, "")); const f = state.items.find((i) => i.id === id); return f ? send(f) : send({ code: "not_found" }, 404); }
+  if (p.startsWith("/api/site/items/")) { const id = decodeURIComponent(p.slice(16).replace(/\/original$/, "")); const f = state.items.find((i) => i.id === id) ?? state.poolItems.find((i) => i.id === id); return f ? send(f) : send({ code: "not_found" }, 404); }
   if (p.startsWith("/api/site/stories/") && p.endsWith("/followups")) {
     return send({ code: "not_found" }, 404);
   }

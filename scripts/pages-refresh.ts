@@ -212,8 +212,25 @@ async function main() {
         tags: [it.region === "cn" ? "国内中文" : "海外一手", it.sourceName],
       }));
 
-  // 严格按真实发布时间倒序（29 号全部在 28 号前）
-  const sortedItems = sortItemsByRadar(normalizedItems, config.sortMode);
+  // 严格按真实发布时间倒序（29 号全部在 28 号前），并把未进单批但已清洗的中文快讯一并补入至 50 条
+  const seenUrls = new Set(normalizedItems.map((x: any) => x.url));
+  const extraZh = items
+    .filter((it) => !seenUrls.has(it.link) && /[\u4e00-\u9fa5]{4,}/.test(it.title))
+    .slice(0, 35)
+    .map((it, idx) => ({
+      id: `zh-${idx + 1}`,
+      title: it.title,
+      summary: it.summary || it.title,
+      reason: "来自 23 源实时监控与 Followin 中文快讯流。",
+      source: it.sourceName,
+      url: it.link,
+      publishedAt: it.publishedAt,
+      displayTime: formatBjtShort(it.publishedAt),
+      category: /panews|wublock|odaily|blockbeats|foresight|chaincatcher|jinse/i.test(it.link) ? "web3" : "industry",
+      score: 76,
+      tags: ["实时快讯", it.sourceName],
+    }));
+  const sortedItems = sortItemsByRadar([...normalizedItems, ...extraZh], config.sortMode).slice(0, 50);
 
   const payload = {
     updatedAt: nowStr,

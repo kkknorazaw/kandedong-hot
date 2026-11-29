@@ -16,7 +16,7 @@ export function meta() {
   return [{ title: "一图看懂（3 大爆款真 Logo 海报版式） · 看得懂" }];
 }
 
-const STORAGE_KEY = "kandedong_studio_infographics_v3";
+const STORAGE_KEY = "kandedong_studio_infographics_v4";
 
 /** 极简黑白金融线稿兜底图标（无 Logo 时使用，彻底禁用 Emoji）。 */
 function LineArtFallback({ size = 22, color = "#334155" }: { size?: number; color?: string }) {
@@ -896,42 +896,45 @@ export default function InfographicsPage() {
       </div>
 
       {/* 主体：左侧 3:4 真实海报画布 + 右侧微调/合规/发文栏 */}
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1fr_320px] items-start">
-        <div className="flex justify-center overflow-x-auto pb-2">
+      <div className="flex flex-col gap-6 xl:flex-row xl:items-start">
+        <div className="min-w-0 flex-1 flex justify-center overflow-x-auto pb-2">
           {/* ── 样式 ①：深海蓝四层金字塔 + 两侧白卡注解 ── */}
           {current.template === "navy_pyramid" && current.pyramidItems ? (
             <div
-              className="relative flex w-[680px] shrink-0 flex-col justify-between overflow-hidden rounded-xl p-6 text-white shadow-2xl"
+              className="relative flex flex-col justify-between overflow-hidden rounded-xl text-white shadow-2xl"
               style={{
-                minHeight: 906,
+                width: "100%",
+                maxWidth: 680,
+                minHeight: 880,
+                padding: 22,
                 background: "radial-gradient(circle at 50% 18%, #1e3a6e 0%, #0d1b38 58%, #070e20 100%)",
               }}
             >
               {showDiagonal && <DiagonalWatermark text={brandMode === "li" ? "@Web3.Chas00" : "@DtDt666"} dark />}
               <div className="relative z-10">
                 <div className="flex items-start justify-between">
-                  <span className="rounded border border-sky-400/40 px-2.5 py-0.5 text-[11px] font-semibold text-sky-300">
+                  <span style={{ border: "1px solid rgba(56,189,248,0.45)", color: "#7dd3fc", padding: "2px 10px", borderRadius: 4, fontSize: 11, fontWeight: 700 }}>
                     {current.kicker || "一图看懂"}
                   </span>
                   <CreatorBadge brandMode={brandMode} dark />
                 </div>
-                <div className="mt-1.5 text-center">
-                  <div className="text-xs font-medium tracking-[0.26em] text-slate-300">一图看懂</div>
-                  <h2 className="mt-1 text-4xl font-black tracking-tight" style={{ color: "#38bdf8" }}>
+                <div style={{ textAlign: "center", marginTop: 6 }}>
+                  <div style={{ fontSize: 13, letterSpacing: "0.26em", color: "#cbd5e1", fontWeight: 600 }}>一图看懂</div>
+                  <h2 style={{ fontSize: 34, fontWeight: 900, lineHeight: 1.2, marginTop: 4, color: "#38bdf8", letterSpacing: "-0.01em" }}>
                     {current.mainTitle}
                   </h2>
-                  <p className="mt-1 text-[11px] text-slate-400">{current.subtitleBar}</p>
+                  <p style={{ fontSize: 11, color: "#94a3b8", marginTop: 4 }}>{current.subtitleBar}</p>
                 </div>
 
                 {/* 4 层实体金字塔 + 左右注解 */}
-                <div className="mt-5 space-y-2.5">
+                <div style={{ marginTop: 18, display: "flex", flexDirection: "column", gap: 10 }}>
                   {/* Tier 1 */}
-                  <div className="grid grid-cols-[160px_1fr_160px] items-center gap-2.5">
+                  <div style={{ display: "grid", gridTemplateColumns: "152px 1fr 152px", alignItems: "center", gap: 10 }}>
                     {(() => {
                       const c = current.pyramidCallouts?.find((x) => x.tier === 1 && x.side === "left");
                       return c ? (
-                        <div className="rounded-lg bg-white p-2.5 text-[10px] leading-snug text-slate-900 shadow">
-                          <div className="mb-0.5 font-extrabold text-sky-700">{c.heading}</div>
+                        <div style={{ background: "#ffffff", color: "#0f172a", borderRadius: 8, padding: 10, fontSize: 10.5, lineHeight: 1.45, boxShadow: "0 4px 12px rgba(0,0,0,0.2)" }}>
+                          <div style={{ fontWeight: 800, color: "#0369a1", marginBottom: 3 }}>{c.heading}</div>
                           {c.body}
                         </div>
                       ) : <div />;
@@ -939,11 +942,15 @@ export default function InfographicsPage() {
                     {current.pyramidItems.slice(0, 1).map((it, idx) => (
                       <div
                         key={it.rank}
-                        className="flex flex-col items-center rounded-t-2xl rounded-b-md border border-sky-200/70 p-3 text-center"
-                        style={{ background: "linear-gradient(180deg,#e0f2fe,#bae6fd)", color: "#0f172a" }}
+                        style={{
+                          display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center",
+                          borderRadius: "16px 16px 6px 6px", padding: "12px 10px",
+                          background: "linear-gradient(180deg,#e0f2fe,#bae6fd)", color: "#0f172a",
+                          border: "1.5px solid rgba(186,230,253,0.85)",
+                        }}
                       >
-                        <div className="text-xs font-black" style={{ color: "#db2777" }}>NO.{it.rank}</div>
-                        <div className="my-1">
+                        <div style={{ fontSize: 12, fontWeight: 900, color: "#db2777" }}>NO.{it.rank}</div>
+                        <div style={{ margin: "6px 0" }}>
                           <BrandLogoSlot
                             name={it.name}
                             domain={it.domain}
@@ -964,17 +971,17 @@ export default function InfographicsPage() {
                             }
                           />
                         </div>
-                        <div className="text-base font-black">{it.name}</div>
-                        <div className="text-[10px] text-slate-600">{it.region}</div>
-                        <div className="mt-0.5 text-[10.5px] font-bold text-sky-900">{it.metric}</div>
-                        <div className="text-[9.5px] text-slate-700">{it.tag}</div>
+                        <div style={{ fontSize: 15, fontWeight: 900 }}>{it.name}</div>
+                        <div style={{ fontSize: 10, color: "#475569" }}>{it.region}</div>
+                        <div style={{ fontSize: 10.5, fontWeight: 800, color: "#0c4a6e", marginTop: 2 }}>{it.metric}</div>
+                        <div style={{ fontSize: 9.5, color: "#334155" }}>{it.tag}</div>
                       </div>
                     ))}
                     {(() => {
                       const c = current.pyramidCallouts?.find((x) => x.tier === 1 && x.side === "right");
                       return c ? (
-                        <div className="rounded-lg bg-white p-2.5 text-[10px] leading-snug text-slate-900 shadow">
-                          <div className="mb-0.5 font-extrabold text-pink-700">{c.heading}</div>
+                        <div style={{ background: "#ffffff", color: "#0f172a", borderRadius: 8, padding: 10, fontSize: 10.5, lineHeight: 1.45, boxShadow: "0 4px 12px rgba(0,0,0,0.2)" }}>
+                          <div style={{ fontWeight: 800, color: "#be185d", marginBottom: 3 }}>{c.heading}</div>
                           {c.body}
                         </div>
                       ) : <div />;
@@ -982,22 +989,22 @@ export default function InfographicsPage() {
                   </div>
 
                   {/* Tier 2 */}
-                  <div className="grid grid-cols-[118px_1fr_118px] items-center gap-2">
+                  <div style={{ display: "grid", gridTemplateColumns: "112px 1fr 112px", alignItems: "center", gap: 8 }}>
                     {(() => {
                       const c = current.pyramidCallouts?.find((x) => x.tier === 2 && x.side === "left");
                       return c ? (
-                        <div className="rounded-lg bg-white p-2 text-[9.5px] leading-snug text-slate-900 shadow">
-                          <strong className="text-sky-800">{c.heading}：</strong>{c.body}
+                        <div style={{ background: "#ffffff", color: "#0f172a", borderRadius: 8, padding: 8, fontSize: 9.5, lineHeight: 1.4, boxShadow: "0 4px 10px rgba(0,0,0,0.18)" }}>
+                          <strong style={{ color: "#075985" }}>{c.heading}：</strong>{c.body}
                         </div>
                       ) : <div />;
                     })()}
-                    <div className="grid grid-cols-2 gap-2">
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8 }}>
                       {current.pyramidItems.slice(1, 3).map((it, localIdx) => {
                         const idx = 1 + localIdx;
                         return (
-                          <div key={it.rank} className="flex flex-col items-center rounded-md border border-sky-200/70 p-2.5 text-center" style={{ background: "#e0f2fe", color: "#0f172a" }}>
-                            <div className="text-[11px] font-black" style={{ color: "#db2777" }}>NO.{it.rank}</div>
-                            <div className="my-1">
+                          <div key={it.rank} style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", borderRadius: 6, padding: 10, background: "#e0f2fe", color: "#0f172a", border: "1px solid rgba(186,230,253,0.8)" }}>
+                            <div style={{ fontSize: 11, fontWeight: 900, color: "#db2777" }}>NO.{it.rank}</div>
+                            <div style={{ margin: "4px 0" }}>
                               <BrandLogoSlot
                                 name={it.name}
                                 domain={it.domain}
@@ -1018,10 +1025,10 @@ export default function InfographicsPage() {
                                 }
                               />
                             </div>
-                            <div className="text-sm font-black">{it.name}</div>
-                            <div className="text-[9.5px] text-slate-600">{it.region}</div>
-                            <div className="text-[10px] font-bold text-sky-900">{it.metric}</div>
-                            <div className="text-[9px] text-slate-700">{it.tag}</div>
+                            <div style={{ fontSize: 13.5, fontWeight: 900 }}>{it.name}</div>
+                            <div style={{ fontSize: 9.5, color: "#475569" }}>{it.region}</div>
+                            <div style={{ fontSize: 10, fontWeight: 800, color: "#0c4a6e" }}>{it.metric}</div>
+                            <div style={{ fontSize: 9, color: "#334155" }}>{it.tag}</div>
                           </div>
                         );
                       })}
@@ -1029,30 +1036,30 @@ export default function InfographicsPage() {
                     {(() => {
                       const c = current.pyramidCallouts?.find((x) => x.tier === 2 && x.side === "right");
                       return c ? (
-                        <div className="rounded-lg bg-white p-2 text-[9.5px] leading-snug text-slate-900 shadow">
-                          <strong className="text-sky-800">{c.heading}：</strong>{c.body}
+                        <div style={{ background: "#ffffff", color: "#0f172a", borderRadius: 8, padding: 8, fontSize: 9.5, lineHeight: 1.4, boxShadow: "0 4px 10px rgba(0,0,0,0.18)" }}>
+                          <strong style={{ color: "#075985" }}>{c.heading}：</strong>{c.body}
                         </div>
                       ) : <div />;
                     })()}
                   </div>
 
                   {/* Tier 3 */}
-                  <div className="grid grid-cols-[76px_1fr_76px] items-center gap-2">
+                  <div style={{ display: "grid", gridTemplateColumns: "74px 1fr 74px", alignItems: "center", gap: 8 }}>
                     {(() => {
                       const c = current.pyramidCallouts?.find((x) => x.tier === 3 && x.side === "left");
                       return c ? (
-                        <div className="rounded-lg bg-white/95 p-1.5 text-[9px] leading-snug text-slate-900 shadow">
-                          <strong className="text-sky-800">{c.heading}</strong>：{c.body}
+                        <div style={{ background: "rgba(255,255,255,0.96)", color: "#0f172a", borderRadius: 6, padding: 6, fontSize: 9, lineHeight: 1.35 }}>
+                          <strong style={{ color: "#075985" }}>{c.heading}</strong>：{c.body}
                         </div>
                       ) : <div />;
                     })()}
-                    <div className="grid grid-cols-3 gap-2">
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8 }}>
                       {current.pyramidItems.slice(3, 6).map((it, localIdx) => {
                         const idx = 3 + localIdx;
                         return (
-                          <div key={it.rank} className="flex flex-col items-center rounded-md border border-sky-200/60 p-2 text-center" style={{ background: "#f0f9ff", color: "#0f172a" }}>
-                            <div className="text-[11px] font-black" style={{ color: "#db2777" }}>NO.{it.rank}</div>
-                            <div className="my-1">
+                          <div key={it.rank} style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", borderRadius: 6, padding: 8, background: "#f0f9ff", color: "#0f172a", border: "1px solid rgba(186,230,253,0.7)" }}>
+                            <div style={{ fontSize: 11, fontWeight: 900, color: "#db2777" }}>NO.{it.rank}</div>
+                            <div style={{ margin: "4px 0" }}>
                               <BrandLogoSlot
                                 name={it.name}
                                 domain={it.domain}
@@ -1073,10 +1080,10 @@ export default function InfographicsPage() {
                                 }
                               />
                             </div>
-                            <div className="text-xs font-black">{it.name}</div>
-                            <div className="text-[9px] text-slate-600">{it.region}</div>
-                            <div className="text-[9.5px] font-bold text-sky-900">{it.metric}</div>
-                            <div className="text-[9px] text-slate-700">{it.tag}</div>
+                            <div style={{ fontSize: 12, fontWeight: 900 }}>{it.name}</div>
+                            <div style={{ fontSize: 9, color: "#475569" }}>{it.region}</div>
+                            <div style={{ fontSize: 9.5, fontWeight: 800, color: "#0c4a6e" }}>{it.metric}</div>
+                            <div style={{ fontSize: 9, color: "#334155" }}>{it.tag}</div>
                           </div>
                         );
                       })}
@@ -1084,21 +1091,21 @@ export default function InfographicsPage() {
                     {(() => {
                       const c = current.pyramidCallouts?.find((x) => x.tier === 3 && x.side === "right");
                       return c ? (
-                        <div className="rounded-lg bg-white/95 p-1.5 text-[9px] leading-snug text-slate-900 shadow">
-                          <strong className="text-sky-800">{c.heading}</strong>：{c.body}
+                        <div style={{ background: "rgba(255,255,255,0.96)", color: "#0f172a", borderRadius: 6, padding: 6, fontSize: 9, lineHeight: 1.35 }}>
+                          <strong style={{ color: "#075985" }}>{c.heading}</strong>：{c.body}
                         </div>
                       ) : <div />;
                     })()}
                   </div>
 
                   {/* Tier 4 */}
-                  <div className="grid grid-cols-4 gap-2">
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 8 }}>
                     {current.pyramidItems.slice(6, 10).map((it, localIdx) => {
                       const idx = 6 + localIdx;
                       return (
-                        <div key={it.rank} className="flex flex-col items-center rounded-md bg-white p-2 text-center text-slate-900 shadow">
-                          <div className="text-[11px] font-black" style={{ color: "#db2777" }}>NO.{it.rank}</div>
-                          <div className="my-1">
+                        <div key={it.rank} style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", borderRadius: 6, padding: 8, background: "#ffffff", color: "#0f172a" }}>
+                          <div style={{ fontSize: 11, fontWeight: 900, color: "#db2777" }}>NO.{it.rank}</div>
+                          <div style={{ margin: "4px 0" }}>
                             <BrandLogoSlot
                               name={it.name}
                               domain={it.domain}
@@ -1119,20 +1126,20 @@ export default function InfographicsPage() {
                               }
                             />
                           </div>
-                          <div className="text-xs font-black">{it.name}</div>
-                          <div className="text-[9px] text-slate-500">{it.region}</div>
-                          <div className="text-[9.5px] font-bold text-slate-800">{it.metric}</div>
-                          <div className="text-[9px] text-slate-600">{it.tag}</div>
+                          <div style={{ fontSize: 12, fontWeight: 900 }}>{it.name}</div>
+                          <div style={{ fontSize: 9, color: "#64748b" }}>{it.region}</div>
+                          <div style={{ fontSize: 9.5, fontWeight: 800, color: "#1e293b" }}>{it.metric}</div>
+                          <div style={{ fontSize: 9, color: "#475569" }}>{it.tag}</div>
                         </div>
                       );
                     })}
                   </div>
 
                   {/* 底部双注解 */}
-                  <div className="grid grid-cols-2 gap-2.5 pt-1">
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10, paddingTop: 4 }}>
                     {(current.pyramidCallouts ?? []).filter((c) => c.side === "bottom").slice(0, 2).map((b, i) => (
-                      <div key={i} className="rounded-lg bg-white/95 p-2.5 text-[10px] leading-snug text-slate-900">
-                        <strong className={i === 0 ? "text-sky-800" : "text-pink-700"}>{b.heading}：</strong>
+                      <div key={i} style={{ background: "rgba(255,255,255,0.96)", color: "#0f172a", borderRadius: 8, padding: 10, fontSize: 10.5, lineHeight: 1.45 }}>
+                        <strong style={{ color: i === 0 ? "#075985" : "#be185d" }}>{b.heading}：</strong>
                         {b.body}
                       </div>
                     ))}
@@ -1140,56 +1147,71 @@ export default function InfographicsPage() {
                 </div>
               </div>
 
-              <div className="relative z-10 mt-4 flex items-center justify-between border-t border-white/10 pt-3 text-[10px] text-slate-400">
+              <div className="relative z-10 flex items-center justify-between" style={{ marginTop: 14, paddingTop: 10, borderTop: "1px solid rgba(255,255,255,0.12)", fontSize: 10, color: "#94a3b8" }}>
                 <span>{current.footerSource}</span>
-                <span className="font-semibold text-white/50">{current.watermark}</span>
+                <span style={{ fontWeight: 700, color: "rgba(255,255,255,0.55)" }}>{current.watermark}</span>
               </div>
             </div>
           ) : current.template === "black_table" && current.blackTableGroups ? (
             /* ── 样式 ③：黑顶高对比多维分组大表 ── */
             <div
-              className="relative flex w-[680px] shrink-0 flex-col justify-between overflow-hidden rounded-xl border-2 border-[#18181b] bg-[#faf8f4] text-[#111] shadow-2xl"
-              style={{ minHeight: 906 }}
+              className="relative flex flex-col justify-between overflow-hidden rounded-xl shadow-2xl"
+              style={{ width: "100%", maxWidth: 680, minHeight: 880, backgroundColor: "#faf8f4", color: "#111111", border: "2px solid #18181b" }}
             >
               {showDiagonal && <DiagonalWatermark text={brandMode === "li" ? "@Web3.Chas00" : "@DtDt666"} />}
               <div className="relative z-10">
-                <div className="flex items-center justify-between gap-3 bg-[#111111] px-5 py-4 text-white">
+                <div className="flex items-center justify-between gap-3 text-white" style={{ backgroundColor: "#111111", padding: "14px 18px" }}>
                   <div className="flex items-center gap-3">
-                    <div className="border-2 border-white px-1.5 py-0.5 text-center text-[11px] font-black leading-tight">
+                    <div style={{ border: "2px solid #ffffff", padding: "2px 6px", textAlign: "center", fontSize: 11, fontWeight: 900, lineHeight: 1.2 }}>
                       一图<br />看懂
                     </div>
                     <div>
-                      <h2 className="text-2xl font-black tracking-wide">{current.mainTitle}</h2>
-                      <div className="mt-0.5 text-[10px] text-neutral-400">{current.subtitleBar}</div>
+                      <h2 style={{ fontSize: 23, fontWeight: 900, letterSpacing: "0.02em", color: "#ffffff", lineHeight: 1.25 }}>{current.mainTitle}</h2>
+                      <div style={{ marginTop: 2, fontSize: 10, color: "#a3a3a3" }}>{current.subtitleBar}</div>
                     </div>
                   </div>
                   <CreatorBadge brandMode={brandMode} dark />
                 </div>
 
-                <div className="p-3">
-                  <table className="w-full border-collapse text-[10.5px]">
+                <div style={{ padding: 12 }}>
+                  <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 10.5 }}>
                     <thead>
-                      <tr className="bg-[#111111] text-white">
-                        <th className="w-7 px-1 py-2" />
+                      <tr style={{ backgroundColor: "#111111", color: "#ffffff" }}>
+                        <th style={{ width: 28, padding: "8px 4px" }} />
                         {(current.blackTableHeaders ?? ["方案 / 机构", "底层机制", "准入门槛", "清算速度", "综合成本", "合规评价"]).map((h, i) => (
-                          <th key={i} className={`px-2 py-2 ${i === 5 ? "text-center" : "text-left"}`}>{h}</th>
+                          <th key={i} style={{ padding: "8px 6px", textAlign: i === 5 ? "center" : "left", fontWeight: 800 }}>{h}</th>
                         ))}
                       </tr>
                     </thead>
                     <tbody>
                       {current.blackTableGroups.map((grp, gi) =>
                         grp.rows.map((r, ri) => (
-                          <tr key={`${gi}-${ri}`} className={`${ri % 2 === 1 ? "bg-[#fdf4ec]" : "bg-white"} border-b border-[#e5dfd5]`}>
+                          <tr
+                            key={`${gi}-${ri}`}
+                            style={{
+                              backgroundColor: ri % 2 === 1 ? "#fdf4ec" : "#ffffff",
+                              borderBottom: "1px solid #e5dfd5",
+                            }}
+                          >
                             {ri === 0 && (
                               <td
                                 rowSpan={grp.rows.length}
-                                className="border-b-2 border-white bg-[#18181b] px-1 text-center text-[10px] font-black tracking-widest text-white"
-                                style={{ writingMode: "vertical-rl" }}
+                                style={{
+                                  writingMode: "vertical-rl",
+                                  backgroundColor: "#18181b",
+                                  color: "#ffffff",
+                                  textAlign: "center",
+                                  fontSize: 10.5,
+                                  fontWeight: 900,
+                                  letterSpacing: "0.15em",
+                                  padding: "6px 3px",
+                                  borderBottom: "2px solid #ffffff",
+                                }}
                               >
                                 {grp.groupName}
                               </td>
                             )}
-                            <td className="px-2 py-2">
+                            <td style={{ padding: "8px 6px" }}>
                               <div className="flex items-center gap-2">
                                 <BrandLogoSlot
                                   name={r.entity}
@@ -1214,22 +1236,24 @@ export default function InfographicsPage() {
                                     })
                                   }
                                 />
-                                <span className="font-extrabold text-[#b91c1c]">{r.entity}</span>
+                                <span style={{ fontWeight: 800, color: "#b91c1c" }}>{r.entity}</span>
                               </div>
                             </td>
-                            <td className="px-2 py-2 text-[#222]">{r.mechanism}</td>
-                            <td className="px-2 py-2 text-[#444]">{r.threshold}</td>
-                            <td className="px-2 py-2 font-medium text-[#111]">{r.speed}</td>
-                            <td className="px-2 py-2 font-bold text-[#111]">{r.fee}</td>
-                            <td className="px-2 py-2 text-center">
+                            <td style={{ padding: "8px 6px", color: "#222222" }}>{r.mechanism}</td>
+                            <td style={{ padding: "8px 6px", color: "#444444" }}>{r.threshold}</td>
+                            <td style={{ padding: "8px 6px", fontWeight: 600, color: "#111111" }}>{r.speed}</td>
+                            <td style={{ padding: "8px 6px", fontWeight: 800, color: "#111111" }}>{r.fee}</td>
+                            <td style={{ padding: "8px 6px", textAlign: "center" }}>
                               <span
-                                className={`text-sm font-black ${
-                                  r.status === "check" ? "text-emerald-600" : r.status === "cross" ? "text-red-600" : "text-amber-600"
-                                }`}
+                                style={{
+                                  fontSize: 14,
+                                  fontWeight: 900,
+                                  color: r.status === "check" ? "#059669" : r.status === "cross" ? "#dc2626" : "#d97706",
+                                }}
                               >
                                 {r.status === "check" ? "✓" : r.status === "cross" ? "✗" : "?"}
                               </span>
-                              {r.statusNote && <span className="ml-1 text-[9.5px] text-[#555]">{r.statusNote}</span>}
+                              {r.statusNote && <span style={{ marginLeft: 3, fontSize: 9.5, color: "#555555" }}>{r.statusNote}</span>}
                             </td>
                           </tr>
                         )),
@@ -1238,7 +1262,9 @@ export default function InfographicsPage() {
                   </table>
 
                   {current.blackTableTakeaway && (
-                    <div className="mt-3 rounded-lg border border-[#fed7aa] bg-[#fff7ed] p-3 text-[10.5px] leading-relaxed text-[#7c2d12]">
+                    <div
+                      style={{ marginTop: 12, borderRadius: 8, padding: 12, fontSize: 10.5, lineHeight: 1.55, backgroundColor: "#fff7ed", border: "1px solid #fed7aa", color: "#7c2d12" }}
+                    >
                       <strong>核心洞察：</strong>
                       {current.blackTableTakeaway}
                     </div>
@@ -1246,17 +1272,22 @@ export default function InfographicsPage() {
                 </div>
               </div>
 
-              <div className="relative z-10 flex items-center justify-between border-t border-[#e5dfd5] px-4 py-3 text-[10px] text-[#666]">
+              <div className="relative z-10 flex items-center justify-between" style={{ padding: "10px 16px", borderTop: "1px solid #e5dfd5", fontSize: 10, color: "#666666" }}>
                 <span>{current.footerSource}</span>
-                <span className="font-semibold text-black/45">{current.watermark}</span>
+                <span style={{ fontWeight: 700, color: "rgba(0,0,0,0.45)" }}>{current.watermark}</span>
               </div>
             </div>
           ) : (
             /* ── 样式 ②：复古棉纸「壹–拾」莫兰迪十宫格 ── */
             <div
-              className="relative flex w-[680px] shrink-0 flex-col justify-between overflow-hidden rounded-xl border-2 border-[#cfc5b4] p-5 text-[#1f1f1f] shadow-2xl"
+              className="relative flex flex-col justify-between overflow-hidden rounded-xl shadow-2xl"
               style={{
-                minHeight: 906,
+                width: "100%",
+                maxWidth: 680,
+                minHeight: 880,
+                padding: 20,
+                border: "2px solid #cfc5b4",
+                color: "#1f1f1f",
                 backgroundColor: "#f6f2e9",
                 backgroundImage:
                   "radial-gradient(rgba(120,100,70,0.06) 1px, transparent 0), radial-gradient(rgba(120,100,70,0.04) 1px, transparent 0)",
@@ -1267,28 +1298,28 @@ export default function InfographicsPage() {
               {showDiagonal && <DiagonalWatermark text={brandMode === "li" ? "@Web3.Chas00" : "@DtDt666"} />}
               <div className="relative z-10">
                 <div className="flex items-center justify-between">
-                  <span className="border-2 border-[#262626] bg-white/85 px-2.5 py-0.5 text-sm font-black tracking-widest">
+                  <span style={{ border: "2px solid #262626", background: "rgba(255,255,255,0.88)", padding: "2px 10px", fontSize: 14, fontWeight: 900, letterSpacing: "0.14em" }}>
                     一图看懂
                   </span>
                   <CreatorBadge brandMode={brandMode} />
                 </div>
-                <h2 className="mt-2 mb-4 text-center text-4xl font-black tracking-wide text-[#111]">
+                <h2 style={{ marginTop: 8, marginBottom: 14, textAlign: "center", fontSize: 34, fontWeight: 900, letterSpacing: "0.04em", color: "#111111", lineHeight: 1.2 }}>
                   {current.mainTitle}
                 </h2>
 
-                <div className="grid grid-cols-2 gap-2.5">
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10 }}>
                   {(current.cards ?? []).slice(0, 10).map((c, idx) => (
-                    <div key={idx} className="overflow-hidden bg-white/95" style={{ border: `1.5px solid ${c.headerColor}` }}>
-                      <div className="flex items-center gap-2 px-2.5 py-1 text-white" style={{ background: c.headerColor }}>
-                        <span className="border border-white/85 px-1 text-[11px] font-bold leading-tight">{c.numeral}</span>
-                        <span className="flex-1 pr-4 text-center text-xs font-black tracking-wide">{c.title}</span>
+                    <div key={idx} style={{ overflow: "hidden", background: "rgba(255,255,255,0.96)", border: `1.5px solid ${c.headerColor}` }}>
+                      <div className="flex items-center gap-2 text-white" style={{ background: c.headerColor, padding: "4px 10px" }}>
+                        <span style={{ border: "1px solid rgba(255,255,255,0.85)", padding: "0 4px", fontSize: 11, fontWeight: 800, lineHeight: 1.3 }}>{c.numeral}</span>
+                        <span style={{ flex: 1, paddingRight: 16, textAlign: "center", fontSize: 12.5, fontWeight: 900, letterSpacing: "0.03em" }}>{c.title}</span>
                       </div>
-                      <div className="flex items-center gap-2.5 p-2.5">
+                      <div className="flex items-center gap-2.5" style={{ padding: 10 }}>
                         <BrandLogoSlot
                           name={`${c.title} ${c.leaders}`}
                           domain={c.domain}
                           imageUrl={c.imageUrl}
-                          size={50}
+                          size={48}
                           shape="circle"
                           borderColor={c.headerColor}
                           onEdit={() =>
@@ -1305,9 +1336,9 @@ export default function InfographicsPage() {
                           }
                         />
                         <div className="min-w-0 flex-1">
-                          <p className="text-[10.5px] leading-[1.55] text-[#262626]">{c.summary}</p>
+                          <p style={{ fontSize: 10.5, lineHeight: 1.5, color: "#262626" }}>{c.summary}</p>
                           {(c.metricTag || c.leaders) && (
-                            <div className="mt-1 truncate text-[9.5px] font-bold" style={{ color: c.headerColor }}>
+                            <div className="truncate" style={{ marginTop: 4, fontSize: 9.5, fontWeight: 800, color: c.headerColor }}>
                               ● {c.metricTag} {c.leaders ? `| ${c.leaders}` : ""}
                             </div>
                           )}
@@ -1318,16 +1349,16 @@ export default function InfographicsPage() {
                 </div>
               </div>
 
-              <div className="relative z-10 mt-3 flex items-center justify-between border-t border-[#d6cfc2] pt-3 text-[10px] text-[#666]">
+              <div className="relative z-10 flex items-center justify-between" style={{ marginTop: 12, paddingTop: 10, borderTop: "1px solid #d6cfc2", fontSize: 10, color: "#666666" }}>
                 <span>{current.footerSource}</span>
-                <span className="font-semibold text-black/45">{current.watermark}</span>
+                <span style={{ fontWeight: 700, color: "rgba(0,0,0,0.45)" }}>{current.watermark}</span>
               </div>
             </div>
           )}
         </div>
 
         {/* 右侧控制与合规侧栏 */}
-        <aside className="space-y-4">
+        <aside className="w-full shrink-0 space-y-4 xl:w-[300px]">
           {/* 员工 5 合规体检 */}
           <div className="rounded-xl border border-line bg-bg-elevated p-4 text-xs">
             <div className="flex items-center justify-between">
@@ -1398,8 +1429,11 @@ export default function InfographicsPage() {
 
       {/* 单格换真实 Logo / 上传产品图弹窗 */}
       {logoEditor && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4">
-          <div className="w-full max-w-md rounded-2xl border border-line bg-bg-elevated p-5 shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ backgroundColor: "rgba(0,0,0,0.62)" }}>
+          <div
+            className="w-full max-w-md rounded-2xl border border-line p-5 shadow-2xl space-y-4"
+            style={{ backgroundColor: "var(--surface, #ffffff)", color: "var(--ink, #111827)" }}
+          >
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold text-ink">更换「{logoEditor.label}」真实图片 / Logo</h3>
               <button type="button" onClick={() => setLogoEditor(null)} className="text-ink-3 hover:text-ink">✕</button>

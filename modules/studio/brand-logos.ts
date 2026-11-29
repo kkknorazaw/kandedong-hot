@@ -146,7 +146,7 @@ export const BRAND_DOMAINS: Record<string, string> = {
   figure: "figure.ai",
 
   // ── 中国顶级财团与科技巨头 ──
-  招商局: "cmhk.com",
+  招商局: "cmbchina.com",
   招商银行: "cmbchina.com",
   中信: "citic.com",
   华润: "crc.com.cn",

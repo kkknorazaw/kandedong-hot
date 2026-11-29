@@ -185,3 +185,103 @@ export async function fetchFollowinNews(opts: FollowinFetchOptions): Promise<{
     error: firstError,
   };
 }
+
+export interface FollowinTrendItem {
+  title: string;
+  link: string;
+  summary: string;
+  sourceName: string;
+  publishedAt: string;
+  isTwitter: boolean;
+}
+
+export async function fetchFollowinHotTrends(): Promise<{
+  configured: boolean;
+  items: FollowinTrendItem[];
+}> {
+  const apiKey = process.env.FOLLOWIN_API_KEY?.trim();
+  if (!apiKey) return { configured: false, items: [] };
+
+  const callHot = async (sources: string[] | undefined, timeRange: string, isTwitter: boolean): Promise<FollowinTrendItem[]> => {
+    const args: Record<string, unknown> = {
+      query: "",
+      sort_by: "hot",
+      time_range: timeRange,
+      limit: 15,
+      verbosity: "concise",
+    };
+    if (sources) args.sources = sources;
+    const res = await fetch(FOLLOWIN_MCP_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json, text/event-stream",
+        "x-api-key": apiKey,
+      },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: Date.now() + Math.floor(Math.random() * 1000),
+        method: "tools/call",
+        params: { name: "news", arguments: args },
+      }),
+      signal: AbortSignal.timeout(20_000),
+    });
+    if (!res.ok) return [];
+    const rpc = parseMcpResponse(await res.text());
+    const textPayload = rpc?.result?.content?.find((c: any) => c.type === "text")?.text;
+    if (!textPayload) return [];
+    const parsed = JSON.parse(textPayload);
+    const out: FollowinTrendItem[] = [];
+    for (const a of parsed?.results?.articles ?? []) {
+      if (!a?.title) continue;
+      const ts = Number(a.published_ts);
+      const iso = Number.isFinite(ts) && ts > 1_000_000_000_000 ? new Date(ts).toISOString() : new Date().toISOString();
+      out.push({
+        title: String(a.title).trim().slice(0, 180),
+        link: String(a.source_url || "").trim(),
+        summary: String(a.content || a.title).replace(/\s+/g, " ").trim().slice(0, 240),
+        sourceName: hostLabel(a.source_url),
+        publishedAt: iso,
+        isTwitter: false,
+      });
+    }
+    const socialList = [
+      ...(parsed?.results?.tweets ?? []),
+      ...(parsed?.results?.social ?? []),
+      ...(parsed?.results?.twitter ?? []),
+    ];
+    for (const tw of socialList) {
+      const text = String(tw?.text || tw?.content || tw?.title || "").replace(/\s+/g, " ").trim();
+      if (!text) continue;
+      const author = String(tw?.author || tw?.user_name || tw?.username || "X/Twitter");
+      const ts = Number(tw?.published_ts || tw?.created_at_ts);
+      const iso = Number.isFinite(ts) && ts > 1_000_000_000_000 ? new Date(ts).toISOString() : new Date().toISOString();
+      out.push({
+        title: text.slice(0, 140),
+        link: String(tw?.url || tw?.source_url || "").trim(),
+        summary: text.slice(0, 240),
+        sourceName: `X · ${author}`,
+        publishedAt: iso,
+        isTwitter: true,
+      });
+    }
+    return isTwitter ? out.map((x) => ({ ...x, isTwitter: true })) : out;
+  };
+
+  const results = await Promise.allSettled([
+    callHot(undefined, "24h", false),
+    callHot(["twitter"], "12h", true),
+  ]);
+  const seen = new Set<string>();
+  const items: FollowinTrendItem[] = [];
+  for (const r of results) {
+    if (r.status !== "fulfilled") continue;
+    for (const it of r.value) {
+      const k = it.link || it.title;
+      if (seen.has(k)) continue;
+      seen.add(k);
+      items.push(it);
+    }
+  }
+  return { configured: true, items };
+}

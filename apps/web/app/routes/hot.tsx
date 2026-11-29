@@ -1,4 +1,5 @@
-import { useLoaderData } from "react-router";
+import { useState } from "react";
+import { useLoaderData, useNavigate, useRevalidator } from "react-router";
 import type { Route } from "./+types/hot";
 import { IntentLink } from "../components/ui/IntentLink";
 import type { HotEntryView, HotResponse } from "@aihot/contracts/site";
@@ -150,6 +151,65 @@ function HeatPanel({ e }: { e: HotEntryView }) {
   );
 }
 
+/** 一键把热点转化为公众号长文或一图看懂（relative z-10 避免触发整卡跳转）。 */
+function HotActionButtons({ title, summary, latest, compact = false }: { title: string; summary?: string | null; latest?: string | null; compact?: boolean }) {
+  const navigate = useNavigate();
+  const [busy, setBusy] = useState<"draft" | "info" | null>(null);
+
+  const handleDraft = async (ev: React.MouseEvent) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    if (busy) return;
+    setBusy("draft");
+    try {
+      const res = await fetch("/api/studio/generate-draft", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          topic: title,
+          category: "热点榜 · 深度拆解",
+          notes: `${summary || ""}\n${latest || ""}`.trim(),
+        }),
+      });
+      if (res.ok) navigate("/drafts");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const handleInfo = async (ev: React.MouseEvent) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    if (busy) return;
+    setBusy("info");
+    try {
+      const res = await fetch("/api/studio/generate-infographic", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ topic: title, template: "mint_table" }),
+      });
+      if (res.ok) navigate("/infographics");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const cls = compact
+    ? "rounded-md border border-line bg-bg px-2 py-0.5 text-[11px] font-medium text-ink-2 transition hover:border-accent hover:text-accent disabled:opacity-50"
+    : "rounded-lg border border-line bg-bg px-2.5 py-1 text-xs font-medium text-ink-2 transition hover:border-accent hover:text-accent disabled:opacity-50";
+
+  return (
+    <div className="relative z-10 flex flex-wrap items-center gap-1.5">
+      <button type="button" disabled={busy !== null} onClick={handleDraft} className={cls}>
+        {busy === "draft" ? "成稿中…" : "✍️ 一键转长文"}
+      </button>
+      <button type="button" disabled={busy !== null} onClick={handleInfo} className={cls}>
+        {busy === "info" ? "出图中…" : "📊 一键做一图看懂"}
+      </button>
+    </div>
+  );
+}
+
 /** No. 1: the event people are talking about most, with its picture, digest, latest turn and day of heat. */
 function Lead({ e }: { e: HotEntryView }) {
   const t = useT();
@@ -182,11 +242,12 @@ function Lead({ e }: { e: HotEntryView }) {
       <div className="mt-auto flex flex-wrap items-end gap-x-6 gap-y-4 pt-5">
         <div className="min-w-0 flex-[1_1_18rem] space-y-2.5">
           {e.latest && (
-            <p className="line-clamp-2 text-ui-label leading-[1.7] text-ink-2">
-              <span className="mr-2 text-ui-caption font-semibold text-accent">{t("最新进展", "Latest update")}</span>
+            <p className="rounded-lg bg-bg-sunk/80 px-3 py-2 text-ui-label leading-[1.65] text-ink-2">
+              <span className="mr-1.5 text-ui-caption font-semibold text-accent">{t("主编情报", "Editorial intel")}</span>
               {e.latest}
             </p>
           )}
+          <HotActionButtons title={e.story.title} summary={e.summary} latest={e.latest} />
           {/* The voices drop under the faces when the card is too narrow for both (small phones). */}
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
             <Faces participants={e.participants} total={e.participantCount} size={24} />
@@ -219,7 +280,11 @@ function Runner({ e }: { e: HotEntryView }) {
       <h2 className="mt-2.5 line-clamp-2 text-ui-body-lg font-[650] leading-[1.5] text-ink">
         <StoryLink e={e} className="group-hover:text-accent" />
       </h2>
-      {e.summary && <p className="mt-1.5 line-clamp-2 text-ui-label leading-[1.7] text-ink-3 lg:line-clamp-1">{shortAddresses(e.summary)}</p>}
+      {e.summary && <p className="mt-1.5 line-clamp-2 text-ui-label leading-[1.7] text-ink-3 lg:line-clamp-2">{shortAddresses(e.summary)}</p>}
+      {e.latest && <p className="mt-1.5 line-clamp-2 rounded bg-bg-sunk/70 px-2.5 py-1.5 text-[11px] leading-relaxed text-ink-2">{e.latest}</p>}
+      <div className="mt-2.5">
+        <HotActionButtons title={e.story.title} summary={e.summary} latest={e.latest} compact />
+      </div>
       <div className="mt-auto flex flex-wrap items-end justify-between gap-x-4 gap-y-2 pt-3">
         <div className="flex min-w-0 flex-col gap-1.5">
           <Faces participants={e.participants} total={e.participantCount} size={20} />
@@ -256,6 +321,10 @@ function Row({ e }: { e: HotEntryView }) {
           )}
         </h3>
         {e.summary && <p className="mt-0.5 line-clamp-2 text-ui-label leading-[1.65] text-ink-4 wide:line-clamp-1">{shortAddresses(e.summary)}</p>}
+        {e.latest && <p className="mt-1 line-clamp-1 text-[11px] text-ink-3">{e.latest}</p>}
+        <div className="mt-1.5">
+          <HotActionButtons title={e.story.title} summary={e.summary} latest={e.latest} compact />
+        </div>
         <div className="mt-2 flex items-center gap-2.5 wide:hidden">
           <Faces participants={e.participants} total={e.participantCount} size={20} />
           <span className="text-ui-caption text-ink-4">
@@ -291,6 +360,20 @@ function showMethod() {
 export default function HotPage() {
   const t = useT();
   const { hot } = useLoaderData<typeof loader>();
+  const revalidator = useRevalidator();
+  const [refreshingHot, setRefreshingHot] = useState(false);
+
+  const handleRefreshHot = async () => {
+    if (refreshingHot) return;
+    setRefreshingHot(true);
+    try {
+      await fetch("/api/studio/refresh-hot", { method: "POST" });
+      revalidator.revalidate();
+    } finally {
+      setRefreshingHot(false);
+    }
+  };
+
   const [lead, ...rest] = hot.entries;
   const runners = rest.slice(0, 2);
   const others = rest.slice(2);
@@ -324,11 +407,21 @@ export default function HotPage() {
             )}
           </p>
         </div>
-        {hot.computedAt && (
-          <p className="hidden text-ui-caption text-ink-4 lg:block">
-            {t(<><span className="num">{monthDayTime(hot.computedAt)}</span> 更新 · 按讨论热度排序</>, <>Updated <span className="num">{monthDayTime(hot.computedAt, "en")}</span> GMT+8 · Ranked by heat</>)}
-          </p>
-        )}
+        <div className="mt-2 flex flex-wrap items-center gap-3 lg:mt-0">
+          {hot.computedAt && (
+            <p className="hidden text-ui-caption text-ink-4 lg:block">
+              {t(<><span className="num">{monthDayTime(hot.computedAt)}</span> 更新 · Followin 社交趋势 + 跨源共振</>, <>Updated <span className="num">{monthDayTime(hot.computedAt, "en")}</span> GMT+8 · Ranked by social heat</>)}
+            </p>
+          )}
+          <button
+            type="button"
+            disabled={refreshingHot}
+            onClick={handleRefreshHot}
+            className="rounded-lg bg-accent px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:opacity-90 disabled:opacity-50"
+          >
+            {refreshingHot ? "正在拉取 X/Followin 热榜…" : "🔄 刷新社交热榜"}
+          </button>
+        </div>
       </header>
 
       {!lead ? (

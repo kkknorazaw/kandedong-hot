@@ -35,7 +35,7 @@ import {
   sortItemsByRadar,
   type RadarConfig,
 } from "../modules/studio/radar-config.ts";
-import { fetchFollowinNews } from "../modules/studio/followin-client.ts";
+import { fetchFollowinHotTrends, fetchFollowinNews } from "../modules/studio/followin-client.ts";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const DATA_DIR = path.join(ROOT, ".data");
@@ -58,6 +58,31 @@ interface RawFeedItem {
   publishedAt: string;
 }
 
+interface HotStoryCluster {
+  publicId: string;
+  rank: number;
+  title: string;
+  summary: string;
+  debate: string;
+  angle: string;
+  heat: number;
+  trend: "up" | "new" | "flat";
+  trendPct: number | null;
+  badges: Array<"surge" | "new" | "rising">;
+  sourceNames: string[];
+  participantCount: number;
+  spark: number[];
+  reports: Array<{
+    id: string;
+    title: string;
+    summary: string;
+    sourceName: string;
+    url: string;
+    publishedAt: string;
+    selected: boolean;
+  }>;
+}
+
 interface LiveState {
   updatedAt: string;
   fetchedSources: number;
@@ -67,6 +92,8 @@ interface LiveState {
   dailyLead: string;
   items: SiteItemDetail[];
   poolItems: SiteItemDetail[];
+  hotStories: HotStoryCluster[];
+  hotUpdatedAt: string;
   agents: StudioAgent[];
   drafts: DraftArticle[];
   infographics: InfographicPost[];
@@ -193,6 +220,8 @@ let state: LiveState = {
   dailyLead: "首次抓取约需 10–20 秒，完成后将按真实发布时间严格倒序展示由 Gemini 精选的五大核心赛道要闻。",
   items: [],
   poolItems: [],
+  hotStories: [],
+  hotUpdatedAt: new Date().toISOString(),
   agents: DEFAULT_AGENTS,
   drafts: INITIAL_DRAFTS,
   infographics: INITIAL_INFOGRAPHICS,
@@ -441,6 +470,118 @@ async function translatePoolBatch() {
   }
 }
 
+let refreshingHot = false;
+async function refreshHotBoard(trigger = "自动聚热") {
+  if (refreshingHot) return { ok: true, status: "already_refreshing", count: state.hotStories.length };
+  refreshingHot = true;
+  try {
+    const social = await fetchFollowinHotTrends();
+    const poolSample = (state.poolItems.length ? state.poolItems : state.items)
+      .slice(0, 45)
+      .map((i) => ({
+        id: i.id,
+        title: i.title,
+        summary: (i.summary || "").slice(0, 140),
+        source: i.source.name,
+        url: i.links.original,
+        publishedAt: i.publishedAt || new Date().toISOString(),
+        isTwitter: false,
+      }));
+    const socialSample = social.items
+      .filter((s) => !isBlockedByRadar(`${s.title} ${s.summary}`, state.radarConfig.blockedKeywords))
+      .slice(0, 25)
+      .map((s, idx) => ({
+        id: `soc-${Date.now()}-${idx + 1}`,
+        title: s.title,
+        summary: s.summary.slice(0, 140),
+        source: s.sourceName,
+        url: s.link,
+        publishedAt: s.publishedAt,
+        isTwitter: s.isTwitter,
+      }));
+    const combined = [...socialSample, ...poolSample];
+    if (!combined.length) return { ok: true, count: 0 };
+
+    const byUrl = new Map(combined.filter((c) => c.url).map((c) => [c.url, c]));
+    const byId = new Map(combined.map((c) => [c.id, c]));
+
+    const ai = await callLLMJson(
+      `你是公众号「看得懂的李」的热点榜总编。请综合输入的 Followin 全球热榜、X/Twitter 社交讨论（isTwitter:true）以及实时新闻池，以「社交趋势优先 + 跨信源共振」为标准，聚合并提炼出今天最值得立刻下笔的 **Top 10 核心大事件**（恰好 10 个，按热度从高到低排）。
+严格遵守合规红线：过滤纯短线币价播报、合约爆仓、土狗喊单；严禁投资建议与 AI 腔夸张词。
+对每个事件必须输出：
+- title：24字内中文事件主标题
+- summary：75字内中文事件核心脉络
+- debate：「全网在争什么」——45字内提炼 X/Twitter 与媒体的核心争议或分歧点
+- angle：「公众号安全切角」——45字内给出既合规又能抓流量的商业/金融拆解切角
+- heat：75–99 的整数热度分（严格递减）
+- trend："up"（飙升）或 "new"（新上榜）
+- trendPct：12–88 的整数涨幅
+- badges：["surge"] 或 ["new"] 或 ["rising"]
+- relatedIds：从输入里挑选 1–5 条与该事件最相关的条目 id（尽量跨多个不同来源，用于生成多源追踪时间线）
+只返回合法 JSON：{"stories":[{"title":"...","summary":"...","debate":"...","angle":"...","heat":96,"trend":"up","trendPct":54,"badges":["surge"],"relatedIds":["id1","id2"]}]}`,
+      JSON.stringify(combined.slice(0, 55)),
+      4500,
+    );
+
+    const stories: HotStoryCluster[] = (ai?.stories ?? []).slice(0, 10).map((s: any, idx: number) => {
+      const matched = (Array.isArray(s.relatedIds) ? s.relatedIds : [])
+        .map((id: string) => byId.get(id) ?? byUrl.get(id))
+        .filter(Boolean);
+      const fallbackPool = matched.length ? matched : [combined[idx] ?? combined[0]].filter(Boolean);
+      const uniqueSources = Array.from(new Set(fallbackPool.map((m: any) => String(m.source || "公开信源"))));
+      const heat = Math.min(99, Math.max(70, Number(s.heat) || 95 - idx * 2));
+      const base = Math.max(20, heat - 42);
+      const spark = [
+        Math.round(base * 0.6),
+        Math.round(base * 0.78),
+        Math.round(base * 0.95),
+        Math.round((base + heat) * 0.55),
+        Math.round(heat * 0.88),
+        heat,
+      ];
+      return {
+        publicId: `story-hot-${idx + 1}`,
+        rank: idx + 1,
+        title: String(s.title || fallbackPool[0]?.title || `热点事件 ${idx + 1}`),
+        summary: String(s.summary || fallbackPool[0]?.summary || ""),
+        debate: String(s.debate || "市场围绕事件对行业格局与资金流向的长期影响存在分歧。"),
+        angle: String(s.angle || "从商业模式、成本结构与合规边界切入，用大白话拆解背后账本。"),
+        heat,
+        trend: s.trend === "new" ? "new" : "up",
+        trendPct: Number(s.trendPct) || Math.max(15, 68 - idx * 5),
+        badges: Array.isArray(s.badges) && s.badges.length ? s.badges.slice(0, 2) : idx < 2 ? ["surge"] : idx < 5 ? ["rising"] : ["new"],
+        sourceNames: uniqueSources.length ? uniqueSources : ["Followin", "全网快讯"],
+        participantCount: Math.max(uniqueSources.length + 2, 12 - idx),
+        spark,
+        reports: fallbackPool
+          .map((m: any) => ({
+            id: String(m.id),
+            title: String(m.title),
+            summary: String(m.summary || ""),
+            sourceName: String(m.source || "公开信源"),
+            url: String(m.url || ""),
+            publishedAt: String(m.publishedAt || new Date().toISOString()),
+            selected: state.items.some((x) => x.id === m.id),
+          }))
+          .sort((a: any, b: any) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt)),
+      };
+    });
+
+    if (stories.length > 0) {
+      state.hotStories = stories;
+      state.hotUpdatedAt = new Date().toISOString();
+      addLog(`[${trigger}] 热点榜已更新：融合 Followin 社交趋势 (${socialSample.length} 条) 与实时池，生成 Top ${stories.length} 核心大事件`);
+      await saveCache();
+    }
+    return { ok: true, count: state.hotStories.length, updatedAt: state.hotUpdatedAt };
+  } catch (e) {
+    console.warn("Hot board refresh failed:", e instanceof Error ? e.message : String(e));
+    return { ok: false, error: e instanceof Error ? e.message : String(e), count: state.hotStories.length };
+  } finally {
+    refreshingHot = false;
+  }
+}
+
 let refreshing = false;
 async function refreshFeeds(trigger = "定时任务") {
   if (refreshing) return { ok: true, status: "already_refreshing" };
@@ -671,8 +812,9 @@ async function refreshFeeds(trigger = "定时任务") {
     state.rawCount = state.poolItems.length;
     addLog(`[${trigger}] 抓取 ${okSources}/${enabledSources.length} RSS + Followin (${state.followinCount ?? 0} 条) → 全部动态 ${state.poolItems.length} 条，首页精选 ${state.items.length} 条`);
     await saveCache();
-    // 后台异步将全量池剩余英文新闻极速翻成中文标题
+    // 后台异步将全量池剩余英文新闻极速翻成中文标题，并同步更新社交热点榜 Top 10
     void translatePoolBatch();
+    void refreshHotBoard("随快讯自动聚热");
 
     // 每日保底自动生成：优先从「今天最新」且命中核心赛道的头条中选 1 条生成 ≥1500 字深度长文
     const today = bjtDate();
@@ -792,6 +934,11 @@ createServer(async (req, res) => {
     return send(result);
   }
 
+  if (p === "/api/studio/refresh-hot" && req.method === "POST") {
+    const result = await refreshHotBoard("手动刷新社交热榜");
+    return send(result);
+  }
+
   if (p === "/api/studio/state") {
     return send({ agents: state.agents, drafts: state.drafts, infographics: state.infographics, logs: state.logs, updatedAt: state.updatedAt, fetchedSources: state.fetchedSources, totalSources: state.totalSources });
   }
@@ -894,12 +1041,43 @@ createServer(async (req, res) => {
     return send(body);
   }
   if (p === "/api/site/hot") {
+    const entries = state.hotStories.length
+      ? state.hotStories.map((s) => ({
+          rank: s.rank,
+          story: { publicId: s.publicId, title: s.title, indexable: true },
+          heat: s.heat,
+          trend: s.trend,
+          trendPct: s.trendPct,
+          badges: s.badges,
+          participantCount: s.participantCount,
+          sourceCount: s.sourceNames.length,
+          sourceNames: s.sourceNames,
+          participants: s.sourceNames.slice(0, 4).map((name) => ({ name, kind: "editorial" as const })),
+          spark: s.spark,
+          summary: s.summary,
+          latest: `全网在争：${s.debate} ｜ 安全切角：${s.angle}`,
+          cover: null,
+        }))
+      : state.items.slice(0, 10).map((e, idx) => ({
+          rank: idx + 1,
+          story: { publicId: `story-live-${idx + 1}`, title: e.title, indexable: true },
+          heat: e.score ?? Math.max(75, 92 - idx * 2),
+          trend: idx < 3 ? ("up" as const) : ("new" as const),
+          trendPct: idx < 3 ? 40 - idx * 8 : null,
+          badges: idx < 2 ? (["surge"] as const) : (["new"] as const),
+          participantCount: Math.max(3, 8 - idx),
+          sourceCount: 2,
+          sourceNames: [e.source.name],
+          participants: [{ name: e.source.name, kind: "editorial" as const }],
+          spark: [30, 48, 65, e.score ?? 85],
+          summary: e.summary,
+          latest: e.reason,
+          cover: null,
+        }));
     const hot: HotResponse = {
-      computedAt: new Date().toISOString(),
-      windowHours: 48,
-      entries: state.items.slice(0, 5).map((e, idx) => ({
-        rank: idx + 1, story: { publicId: `story-live-${idx + 1}`, title: e.title, indexable: true }, heat: e.score ?? 85, trend: idx === 0 ? "up" : "new", trendPct: idx === 0 ? 35 : null, badges: idx === 0 ? ["surge"] : ["new"], participantCount: 4, sourceCount: 3, sourceNames: [e.source.name], participants: [{ name: e.source.name, kind: "editorial" }], spark: [20, 42, 65, e.score ?? 85], summary: e.summary, latest: e.reason, cover: null,
-      })),
+      computedAt: state.hotUpdatedAt || new Date().toISOString(),
+      windowHours: 24,
+      entries: entries as any,
     };
     return send(hot);
   }
@@ -921,6 +1099,51 @@ createServer(async (req, res) => {
   }
   if (p.startsWith("/api/site/stories/")) {
     const id = decodeURIComponent(p.slice(18));
+    const hotMatch = state.hotStories.find((s) => s.publicId === id);
+    if (hotMatch) {
+      const firstAt = hotMatch.reports[hotMatch.reports.length - 1]?.publishedAt ?? new Date().toISOString();
+      const latestAt = hotMatch.reports[0]?.publishedAt ?? new Date().toISOString();
+      const story: StoryDetail = {
+        publicId: hotMatch.publicId,
+        title: hotMatch.title,
+        status: "active",
+        reportCount: hotMatch.reports.length,
+        sourceCount: hotMatch.sourceNames.length,
+        firstReportAt: firstAt,
+        latestAt,
+        digest: `${hotMatch.summary}\n\n【全网在争什么】${hotMatch.debate}\n【公众号安全切角】${hotMatch.angle}`,
+        digestUpdatedAt: state.hotUpdatedAt || new Date().toISOString(),
+        summary: hotMatch.summary,
+        excerpt: null,
+        latest: `全网在争：${hotMatch.debate} ｜ 安全切角：${hotMatch.angle}`,
+        latestReport: hotMatch.reports[0] ? { id: hotMatch.reports[0].id } : null,
+        whyHot: {
+          participants48h: hotMatch.participantCount,
+          newParticipants6h: Math.max(2, Math.round(hotMatch.participantCount * 0.6)),
+          recentReports24h: hotMatch.reports.length,
+          observationComplete: true,
+          rank: hotMatch.rank,
+        },
+        developments: [
+          { id: `${hotMatch.publicId}-dev-1`, title: `全网在争什么：${hotMatch.debate}`, summary: hotMatch.debate, firstReportAt: latestAt, reportCount: hotMatch.reports.length },
+          { id: `${hotMatch.publicId}-dev-2`, title: `公众号安全切角：${hotMatch.angle}`, summary: hotMatch.angle, firstReportAt: firstAt, reportCount: 1 },
+        ] as any,
+        officialReports: [],
+        timeline: hotMatch.reports.map((r) => ({
+          id: r.id,
+          title: r.title,
+          summary: r.summary,
+          source: { name: r.sourceName, firstParty: false },
+          publishedAt: r.publishedAt,
+          selected: r.selected,
+        })),
+        heat: hotMatch.spark.map((v, i) => ({ at: new Date(Date.now() - (hotMatch.spark.length - 1 - i) * 3600_000).toISOString(), value: v })) as any,
+        related: state.hotStories.filter((x) => x.publicId !== hotMatch.publicId).slice(0, 3).map((x) => ({ publicId: x.publicId, title: x.title, heat: x.heat, reportCount: x.reports.length })) as any,
+        topics: [],
+        mentions: [],
+      };
+      return send(story);
+    }
     const idx = Number(id.replace("story-live-", "")) - 1;
     const item = state.items[idx] ?? state.items[0];
     if (!item) return send({ code: "not_found" }, 404);

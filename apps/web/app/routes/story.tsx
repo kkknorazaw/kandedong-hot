@@ -1,7 +1,7 @@
 import { TopicLinks } from "../components/ui/TopicLinks";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { IntentLink } from "../components/ui/IntentLink";
-import { useLoaderData, useLocation } from "react-router";
+import { useLoaderData, useLocation, useNavigate } from "react-router";
 import type { Route } from "./+types/story";
 import { STORY_INDEX_MIN_SOURCES, type StoryDetail, type StoryReportView } from "@aihot/contracts/site";
 import { SITE } from "@aihot/site";
@@ -159,7 +159,28 @@ const viewCache = sessionCache<{ savedAt: number; filter: Filter; order: Order }
 export default function StoryPage() {
   const t = useT();
   const locale = useLocale();
+  const navigate = useNavigate();
+  const [creating, setCreating] = useState<"draft" | "info" | null>(null);
   const { story } = useLoaderData<typeof loader>();
+
+  const quickCreate = async (kind: "draft" | "info") => {
+    if (creating) return;
+    setCreating(kind);
+    try {
+      const res = await fetch(kind === "draft" ? "/api/studio/generate-draft" : "/api/studio/generate-infographic", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(
+          kind === "draft"
+            ? { topic: story.title, category: "热点事件 · 深度拆解", notes: story.digest || story.summary || "" }
+            : { topic: story.title, template: "mint_table" },
+        ),
+      });
+      if (res.ok) navigate(kind === "draft" ? "/drafts" : "/infographics");
+    } finally {
+      setCreating(null);
+    }
+  };
   const entry = useLocation().key;
   const [filter, setFilter] = useState<Filter>(() => viewCache.peek(entry)?.filter ?? "all");
   const [order, setOrder] = useState<Order>(() => viewCache.peek(entry)?.order ?? "desc");
@@ -278,6 +299,24 @@ export default function StoryPage() {
               {t(<>{relativeTime(story.latestAt)}更新</>, <>Updated {relativeTime(story.latestAt, undefined, "en")}</>)}
             </span>
           )}
+        </div>
+        <div className="mt-4 flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            disabled={creating !== null}
+            onClick={() => quickCreate("draft")}
+            className="rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:opacity-90 disabled:opacity-50"
+          >
+            {creating === "draft" ? "员工 7 正在生成深度长文…" : "✍️ 基于此热点一键转公众号长文"}
+          </button>
+          <button
+            type="button"
+            disabled={creating !== null}
+            onClick={() => quickCreate("info")}
+            className="rounded-lg border border-line bg-bg-elevated px-4 py-2 text-xs font-semibold text-ink transition hover:border-accent hover:text-accent disabled:opacity-50"
+          >
+            {creating === "info" ? "员工 9 正在生成一图看懂…" : "📊 基于此热点一键做一图看懂"}
+          </button>
         </div>
       </header>
 

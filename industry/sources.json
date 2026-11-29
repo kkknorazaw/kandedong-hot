@@ -1,5 +1,5 @@
 {
-  "$comment": "看得懂的李 · 定制初始信源（全为免费公开 RSS，首次启动时由 scripts/seed.ts 导入；后续可在 /admin 后台自由增删、试抓和调频）。",
+  "$comment": "看得懂的李 · 70% 海外一手权威 + 30% 国内商业财经深媒信源池（已全部实测直连可用，聚焦五大核心赛道，剔除泛安全漏洞与冷门地方琐事；可在「选题雷达」页面自由增删）。",
   "sources": [
     {
       "id": "rss-fed-press",
@@ -13,13 +13,13 @@
       "owner_entity_id": "fed",
       "participation_mode": "editorial",
       "interval_minutes": 120,
-      "tags": ["官方", "宏观"],
+      "tags": ["海外一手", "宏观流动性"],
       "site_fulltext": false,
       "syndicate_fulltext": false
     },
     {
       "id": "rss-imf-blog",
-      "name": "IMF 国际货币基金组织博客",
+      "name": "IMF 国际货币基金组织",
       "kind": "rss",
       "config": {
         "feedUrl": "https://www.imf.org/en/Blogs/rss",
@@ -29,7 +29,7 @@
       "owner_entity_id": "imf",
       "participation_mode": "editorial",
       "interval_minutes": 180,
-      "tags": ["官方", "宏观"],
+      "tags": ["海外一手", "宏观流动性"],
       "site_fulltext": false,
       "syndicate_fulltext": false
     },
@@ -45,7 +45,7 @@
       "owner_entity_id": "bis",
       "participation_mode": "editorial",
       "interval_minutes": 180,
-      "tags": ["官方", "金融基建"],
+      "tags": ["海外一手", "合规数字金融"],
       "site_fulltext": false,
       "syndicate_fulltext": false
     },
@@ -61,7 +61,7 @@
       "owner_entity_id": "nvidia",
       "participation_mode": "editorial",
       "interval_minutes": 120,
-      "tags": ["官方", "算力"],
+      "tags": ["海外一手", "AI 商业化"],
       "site_fulltext": false,
       "syndicate_fulltext": false
     },
@@ -77,7 +77,7 @@
       "owner_entity_id": "openai",
       "participation_mode": "editorial",
       "interval_minutes": 120,
-      "tags": ["官方", "科技"],
+      "tags": ["海外一手", "AI 商业化"],
       "site_fulltext": false,
       "syndicate_fulltext": false
     },
@@ -93,23 +93,7 @@
       "owner_entity_id": "google",
       "participation_mode": "editorial",
       "interval_minutes": 120,
-      "tags": ["官方", "科技"],
-      "site_fulltext": false,
-      "syndicate_fulltext": false
-    },
-    {
-      "id": "rss-cloudflare-blog",
-      "name": "Cloudflare 安全与基建博客",
-      "kind": "rss",
-      "config": {
-        "feedUrl": "https://blog.cloudflare.com/rss/",
-        "_aihot": { "initialBackfillLimit": 8 }
-      },
-      "tier": "T1",
-      "owner_entity_id": "cloudflare",
-      "participation_mode": "editorial",
-      "interval_minutes": 180,
-      "tags": ["官方", "安全"],
+      "tags": ["海外一手", "AI 商业化"],
       "site_fulltext": false,
       "syndicate_fulltext": false
     },
@@ -125,7 +109,7 @@
       "owner_entity_id": null,
       "participation_mode": "editorial",
       "interval_minutes": 60,
-      "tags": ["财经媒体", "宏观"],
+      "tags": ["海外一手", "宏观流动性"],
       "site_fulltext": false,
       "syndicate_fulltext": false
     },
@@ -141,7 +125,23 @@
       "owner_entity_id": null,
       "participation_mode": "editorial",
       "interval_minutes": 60,
-      "tags": ["财经媒体", "商业"],
+      "tags": ["海外一手", "商业模式"],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "rss-cnbc-tech",
+      "name": "CNBC · Tech",
+      "kind": "rss",
+      "config": {
+        "feedUrl": "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=19854910",
+        "_aihot": { "initialBackfillLimit": 10 }
+      },
+      "tier": "T2",
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 60,
+      "tags": ["海外一手", "AI 商业化"],
       "site_fulltext": false,
       "syndicate_fulltext": false
     },
@@ -157,23 +157,39 @@
       "owner_entity_id": null,
       "participation_mode": "editorial",
       "interval_minutes": 60,
-      "tags": ["财经媒体", "宏观"],
+      "tags": ["海外一手", "宏观流动性"],
       "site_fulltext": false,
       "syndicate_fulltext": false
     },
     {
-      "id": "rss-marketwatch-top",
-      "name": "MarketWatch Top Stories",
+      "id": "rss-wsj-tech",
+      "name": "WSJ · Tech",
       "kind": "rss",
       "config": {
-        "feedUrl": "https://feeds.content.dowjones.io/public/rss/mw_topstories",
+        "feedUrl": "https://feeds.content.dowjones.io/public/rss/RSSWSJD",
         "_aihot": { "initialBackfillLimit": 8 }
       },
       "tier": "T2",
       "owner_entity_id": null,
       "participation_mode": "editorial",
       "interval_minutes": 60,
-      "tags": ["财经媒体"],
+      "tags": ["海外一手", "商业模式"],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "rss-theblock",
+      "name": "The Block (稳定币与合规金融)",
+      "kind": "rss",
+      "config": {
+        "feedUrl": "https://www.theblock.co/rss.xml",
+        "_aihot": { "initialBackfillLimit": 8 }
+      },
+      "tier": "T2",
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 60,
+      "tags": ["海外一手", "合规数字金融"],
       "site_fulltext": false,
       "syndicate_fulltext": false
     },
@@ -189,39 +205,7 @@
       "owner_entity_id": null,
       "participation_mode": "editorial",
       "interval_minutes": 60,
-      "tags": ["科技媒体"],
-      "site_fulltext": false,
-      "syndicate_fulltext": false
-    },
-    {
-      "id": "rss-mit-tech-review",
-      "name": "MIT Technology Review",
-      "kind": "rss",
-      "config": {
-        "feedUrl": "https://www.technologyreview.com/feed/",
-        "_aihot": { "initialBackfillLimit": 8 }
-      },
-      "tier": "T2",
-      "owner_entity_id": null,
-      "participation_mode": "editorial",
-      "interval_minutes": 120,
-      "tags": ["科技媒体", "深度"],
-      "site_fulltext": false,
-      "syndicate_fulltext": false
-    },
-    {
-      "id": "rss-arstechnica",
-      "name": "Ars Technica",
-      "kind": "rss",
-      "config": {
-        "feedUrl": "https://feeds.arstechnica.com/arstechnica/index",
-        "_aihot": { "initialBackfillLimit": 8 }
-      },
-      "tier": "T2",
-      "owner_entity_id": null,
-      "participation_mode": "editorial",
-      "interval_minutes": 60,
-      "tags": ["科技媒体"],
+      "tags": ["海外一手", "AI 商业化"],
       "site_fulltext": false,
       "syndicate_fulltext": false
     },
@@ -237,71 +221,71 @@
       "owner_entity_id": null,
       "participation_mode": "editorial",
       "interval_minutes": 180,
-      "tags": ["个人", "商业逻辑"],
+      "tags": ["海外一手", "商业模式"],
       "site_fulltext": false,
       "syndicate_fulltext": false
     },
     {
-      "id": "rss-36kr",
-      "name": "36氪",
+      "id": "rss-ft-chinese",
+      "name": "FT中文网 (全球财经与商业)",
       "kind": "rss",
       "config": {
-        "feedUrl": "https://36kr.com/feed",
+        "feedUrl": "https://www.ftchinese.com/rss/feed",
         "_aihot": { "initialBackfillLimit": 10 }
       },
       "tier": "T2",
       "owner_entity_id": null,
       "participation_mode": "editorial",
       "interval_minutes": 60,
-      "tags": ["中文商业", "科技媒体"],
+      "tags": ["国内中文", "宏观流动性", "供应链博弈"],
       "site_fulltext": false,
       "syndicate_fulltext": false
     },
     {
-      "id": "rss-huxiu",
-      "name": "虎嗅",
+      "id": "rss-tmtpost",
+      "name": "钛媒体 (商业与科技)",
       "kind": "rss",
       "config": {
-        "feedUrl": "https://www.huxiu.com/rss/0.xml",
+        "feedUrl": "https://www.tmtpost.com/rss.xml",
+        "_aihot": { "initialBackfillLimit": 10 }
+      },
+      "tier": "T2",
+      "owner_entity_id": null,
+      "participation_mode": "editorial",
+      "interval_minutes": 60,
+      "tags": ["国内中文", "商业模式", "AI 商业化"],
+      "site_fulltext": false,
+      "syndicate_fulltext": false
+    },
+    {
+      "id": "rss-infoq-cn",
+      "name": "InfoQ 中文 (AI 与算力工程)",
+      "kind": "rss",
+      "config": {
+        "feedUrl": "https://www.infoq.cn/feed",
         "_aihot": { "initialBackfillLimit": 8 }
       },
       "tier": "T2",
       "owner_entity_id": null,
       "participation_mode": "editorial",
       "interval_minutes": 120,
-      "tags": ["中文商业", "深度"],
+      "tags": ["国内中文", "AI 商业化"],
       "site_fulltext": false,
       "syndicate_fulltext": false
     },
     {
-      "id": "rss-krebs-security",
-      "name": "Krebs on Security (安全深度调查)",
+      "id": "rss-sspai",
+      "name": "少数派 (科技产品与商业)",
       "kind": "rss",
       "config": {
-        "feedUrl": "https://krebsonsecurity.com/feed/",
-        "_aihot": { "initialBackfillLimit": 6 }
-      },
-      "tier": "T2",
-      "owner_entity_id": null,
-      "participation_mode": "editorial",
-      "interval_minutes": 180,
-      "tags": ["安全", "深度"],
-      "site_fulltext": false,
-      "syndicate_fulltext": false
-    },
-    {
-      "id": "rss-bleepingcomputer",
-      "name": "BleepingComputer (网络安全快讯)",
-      "kind": "rss",
-      "config": {
-        "feedUrl": "https://www.bleepingcomputer.com/feed/",
+        "feedUrl": "https://sspai.com/feed",
         "_aihot": { "initialBackfillLimit": 8 }
       },
       "tier": "T2",
       "owner_entity_id": null,
       "participation_mode": "editorial",
       "interval_minutes": 120,
-      "tags": ["安全"],
+      "tags": ["国内中文", "商业模式"],
       "site_fulltext": false,
       "syndicate_fulltext": false
     }

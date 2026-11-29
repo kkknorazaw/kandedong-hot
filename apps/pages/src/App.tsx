@@ -5,6 +5,8 @@ import topicsJson from "@aihot/industry/topics";
 import DraftsPage from "../../../modules/studio/routes/drafts";
 import InfographicsPage from "../../../modules/studio/routes/infographics";
 import VirtualOfficePage from "../../../modules/studio/routes/office";
+import EditorialRadarPage from "../../../modules/studio/routes/radar";
+import { bjtDayKey, formatBjtShort, sortItemsByRadar } from "../../../modules/studio/radar-config";
 
 export interface LiveItem {
   id: string;
@@ -14,6 +16,7 @@ export interface LiveItem {
   source: string;
   url: string;
   publishedAt: string;
+  displayTime?: string;
   category: string;
   score: number;
   tags: string[];
@@ -86,10 +89,14 @@ const FALLBACK_LIVE: LiveData = {
 
 function FeedPage({ live }: { live: LiveData }) {
   const [cat, setCat] = useState<string>("all");
+  const [onlyToday, setOnlyToday] = useState(false);
   const [q, setQ] = useState("");
-  const filtered = live.items.filter(
+  const todayKey = bjtDayKey(new Date().toISOString());
+  const sorted = sortItemsByRadar(live.items, "time_desc");
+  const filtered = sorted.filter(
     (i) =>
       (cat === "all" || i.category === cat) &&
+      (!onlyToday || bjtDayKey(i.publishedAt) === todayKey) &&
       (!q.trim() || i.title.toLowerCase().includes(q.toLowerCase()) || i.summary.toLowerCase().includes(q.toLowerCase())),
   );
 
@@ -98,7 +105,7 @@ function FeedPage({ live }: { live: LiveData }) {
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3 border-b border-line pb-4">
         <div>
           <div className="text-xs font-medium text-accent">
-            看得懂 · 云端自动更新（{live.sourceCount} 个信源 · 最近更新 {live.updatedAt}）
+            看得懂 · 严格按发布时间倒序（{live.sourceCount} 个信源 · 最近更新 {live.updatedAt}）
           </div>
           <h1 className="mt-1 text-2xl font-bold text-ink">每日精选</h1>
           <p className="mt-1 text-sm text-ink-3">把钱、科技与商业逻辑讲成人话 · 仅作行业观察，不构成任何投资建议</p>
@@ -107,21 +114,28 @@ function FeedPage({ live }: { live: LiveData }) {
           <Link to="/drafts" className="rounded-lg bg-accent px-3.5 py-2 text-xs font-semibold text-white hover:opacity-90">
             去「今日精选文章」
           </Link>
-          <Link to="/infographics" className="rounded-lg border border-line bg-bg-elevated px-3.5 py-2 text-xs font-medium text-ink hover:bg-bg-sunk">
-            去「一图看懂」
+          <Link to="/radar" className="rounded-lg border border-line bg-bg-elevated px-3.5 py-2 text-xs font-medium text-ink hover:bg-bg-sunk">
+            选题雷达
           </Link>
         </div>
       </div>
 
       {/* 筛选栏 */}
       <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
             onClick={() => setCat("all")}
             className={`rounded-full px-3 py-1 text-xs font-medium ${cat === "all" ? "bg-accent text-white" : "border border-line bg-bg-elevated text-ink-3 hover:text-ink"}`}
           >
             全部
+          </button>
+          <button
+            type="button"
+            onClick={() => setOnlyToday((v) => !v)}
+            className={`rounded-full px-3 py-1 text-xs font-medium ${onlyToday ? "bg-emerald-600 text-white" : "border border-line bg-bg-elevated text-ink-3 hover:text-ink"}`}
+          >
+            只看今日 ({todayKey.slice(5)})
           </button>
           {CATEGORIES.map((c) => (
             <button
@@ -149,7 +163,7 @@ function FeedPage({ live }: { live: LiveData }) {
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-3">
               <div className="flex items-center gap-2">
                 <span className="font-semibold text-ink-2">{item.source}</span>
-                <span>· {item.publishedAt}</span>
+                <span>· {item.displayTime || formatBjtShort(item.publishedAt) || item.publishedAt}</span>
               </div>
               <span className="rounded-full bg-accent/10 px-2.5 py-0.5 font-bold text-accent">评分 {item.score}</span>
             </div>
@@ -269,6 +283,7 @@ export default function App() {
     { to: "/drafts", label: "今日精选文章" },
     { to: "/infographics", label: "一图看懂" },
     { to: "/office", label: "虚拟办公室" },
+    { to: "/radar", label: "选题雷达" },
   ];
 
   const linkCls = ({ isActive }: { isActive: boolean }) =>
@@ -344,6 +359,7 @@ export default function App() {
           <Route path="/drafts" element={<DraftsPage />} />
           <Route path="/infographics" element={<InfographicsPage />} />
           <Route path="/office" element={<VirtualOfficePage />} />
+          <Route path="/radar" element={<EditorialRadarPage />} />
           <Route path="*" element={<FeedPage live={live} />} />
         </Routes>
       </main>

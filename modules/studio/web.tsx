@@ -30,6 +30,16 @@ function IconOffice({ size = 17 }: { size?: number }) {
   );
 }
 
+function IconRadar({ size = 17 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" />
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 12l6.36-6.36" />
+    </svg>
+  );
+}
+
 export const studioWebModule = defineWebModule({
   name: "studio",
   sidebar: {
@@ -39,6 +49,7 @@ export const studioWebModule = defineWebModule({
       { to: "/drafts", label: L("今日精选文章", "Drafts"), icon: IconPen },
       { to: "/infographics", label: L("一图看懂", "Infographics"), icon: IconChart },
       { to: "/office", label: L("虚拟办公室", "Virtual Office"), icon: IconOffice },
+      { to: "/radar", label: L("选题雷达", "Editorial Radar"), icon: IconRadar },
     ],
   },
 });
